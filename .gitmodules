@@ -1,0 +1,3 @@
+[submodule "docs/rules"]
+	path = docs/rules
+	url = https://github.com/phv2312/agent-rules.git

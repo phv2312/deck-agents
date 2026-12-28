@@ -29,11 +29,14 @@ You need Python 3.12 or later, [uv](https://docs.astral.sh/uv/), Node.js 20.19+,
 npm, and Chrome or Chromium.
 
 ```bash
-git clone https://github.com/phv2312/deck-agents.git
+git clone --recurse-submodules https://github.com/phv2312/deck-agents.git
 cd deck-agents
 uv sync
 cp .env.example .env
 ```
+
+`docs/rules/` is the submodule [agent-rules](https://github.com/phv2312/agent-rules). In a clone or a worktree where the folder is
+empty, run `git submodule update --init`.
 
 In `.env`, choose what runs the agents:
 
@@ -72,14 +75,14 @@ uv run python -m decks.audit   # each limit and its reason
 |---|---|
 | [docs/architecture/](docs/architecture/README.md) | How the system is built. |
 | [docs/scenarios/](docs/scenarios/README.md) | How to use the app, in steps. Also a light smoke test. |
-| [docs/rules/](docs/rules/) | Coding, testing, documentation, and commit rules. |
+| [docs/rules/](https://github.com/phv2312/agent-rules) | Coding, testing, documentation, and commit rules. |
 | [CLAUDE.md](CLAUDE.md) | Entry point for humans and AI agents. |
 
 ## Contributing
 
-1. Read [CLAUDE.md](CLAUDE.md) and the rule file for your task in [docs/rules/](docs/rules/).
+1. Read [CLAUDE.md](CLAUDE.md) and the rule file for your task in [docs/rules/](https://github.com/phv2312/agent-rules).
 2. Make your change. Do not add a test unless it is asked for: see
-   [docs/rules/common/testing.md](docs/rules/common/testing.md).
+   [docs/rules/common/testing.md](https://github.com/phv2312/agent-rules/blob/main/common/testing.md).
 3. Update the matching document in `docs/`.
 4. Run all checks. All of them must pass. On every push and pull request to `main`, GitHub Actions
    runs `pre-commit` (ruff and ty) and `pytest`. It does not run `lint-imports` or the frontend checks,
@@ -105,4 +108,4 @@ uv run python -m decks.audit   # each limit and its reason
    ```
 
 5. Commit with a Conventional Commits subject, without tool attribution. See
-   [docs/rules/common/git-commit.md](docs/rules/common/git-commit.md).
+   [docs/rules/common/git-commit.md](https://github.com/phv2312/agent-rules/blob/main/common/git-commit.md).
