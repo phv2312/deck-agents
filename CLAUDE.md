@@ -4,6 +4,10 @@ Read this file before you change the repository. These rules apply to humans and
 
 ## Mandatory rules
 
+`docs/rules/` is a git submodule of [agent-rules](https://github.com/phv2312/agent-rules). When the folder is empty, run
+`git submodule update --init`. To change a rule, commit and push in `docs/rules/`, then commit the new
+submodule pointer here.
+
 Read the rule file for your task before you write code. The rule files are the source of truth. Every change must obey them. Run the `Checks` of each area that you changed.
 
 | Area | Index | Apply it when |
