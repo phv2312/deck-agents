@@ -64,7 +64,6 @@ flowchart LR
 | Command | Use |
 |---|---|
 | `uv run uvicorn decks.api.main:create_app --factory` | The HTTP API. |
-| `uv run python -m scripts.run_deck path/to/plan.json` | Generate a deck from a plan with the real model and Chrome. |
 | `uv run python -m decks.audit` | List the caps. |
 
 ## Design decisions
