@@ -6,11 +6,11 @@ Goal: give a deck rules for each slide. This scenario does not use the model.
 
 ## Steps
 
-1. Open a deck. Select **Ghi nhớ** in the header.
+1. Open a deck. Select **Rules** in the header.
 
-2. In the field for rules, write one rule on each line, for example `Mỗi slide có tối đa 3 ý chính.`. Select **Lưu quy tắc**.
+2. In the field for rules, write one rule on each line, for example `Mỗi slide có tối đa 3 ý chính.`. Select **Save rules**.
 
-3. Close the window with **Đóng**. Open it again. The rule is there.
+3. Close the window with **Close**. Open it again. The rule is there.
 
 ## Check
 

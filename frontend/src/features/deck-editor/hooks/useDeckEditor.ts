@@ -7,6 +7,8 @@ import { useFrameRevision } from "@/features/deck-editor/hooks/useFrameRevision"
 import { useSlideEdits } from "@/features/deck-editor/hooks/useSlideEdits";
 import { useSlideDom } from "@/features/deck-editor/hooks/useSlideDom";
 import type { SlideDom } from "@/features/deck-editor/hooks/useSlideDom";
+import { useSlideMotion } from "@/features/deck-editor/hooks/useSlideMotion";
+import type { SlideMotion } from "@/features/deck-editor/hooks/useSlideMotion";
 import { useDeck, useEditDeck } from "@/features/deck-editor/queries";
 import type { Deck, DeckSlide, Path, TableOp, UnitKind } from "@/features/deck-editor/types";
 
@@ -19,6 +21,7 @@ export interface DeckEditorState {
   /** The page of the open slide. It changes when the page must load again, not after each save. */
   frameSrc: string | null;
   dom: SlideDom;
+  motion: SlideMotion;
   /** The selected unit, as child indexes from the section. */
   path: Path | null;
   kind: UnitKind | null;
@@ -71,7 +74,8 @@ export function useDeckEditor(projectId: string, locked: boolean): DeckEditorSta
   if (deck && deck.slides.length > 0 && slideIndex >= deck.slides.length) setSlideIndex(deck.slides.length - 1);
   const frame = useFrameRevision(deck, () => setHistories({}));
   const slide = deck?.slides[slideIndex];
-  const dom = useSlideDom(doc);
+  const motion = useSlideMotion(doc);
+  const dom = useSlideDom(doc, motion.rest);
   const history = historyOf(histories, slide?.id);
 
   const edits = useSlideEdits({
@@ -85,7 +89,7 @@ export function useDeckEditor(projectId: string, locked: boolean): DeckEditorSta
   const frozen = locked || edits.aiBusy;
 
   return {
-    projectId, deck, query, slide, slideIndex, dom, path, hoverPath, notice, locked, editingText, aiBusy: edits.aiBusy,
+    projectId, deck, query, slide, slideIndex, dom, motion, path, hoverPath, notice, locked, editingText, aiBusy: edits.aiBusy,
     frameSrc: frameSrcOf(projectId, slide, frame.key),
     kind: dom.kind(path),
     saving: isPending,
@@ -103,7 +107,9 @@ export function useDeckEditor(projectId: string, locked: boolean): DeckEditorSta
       setEditingText(false);
     },
     pick: (target) => {
-      if (!frozen && !editingText) setPath(dom.pathOf(target));
+      if (frozen || editingText) return;
+      motion.rest();
+      setPath(dom.pathOf(target));
     },
     onKey: (event) => {
       if (editingText || !path || !isDeleteKey(event)) return;

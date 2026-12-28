@@ -3,6 +3,7 @@ from typing import Self
 
 from pydantic import BaseModel, Field
 
+from decks.limits import MOTION_STEPS
 from decks.models.build import Phase
 from decks.models.slides import Deck
 from decks.models.theme import DEFAULT_THEME, ThemeName
@@ -56,6 +57,17 @@ class ContentBlock(BaseModel):
     stages: list[str] = Field(default_factory=list, description="Ordered steps or phases.")
     image: str | None = Field(default=None, description="Image path or URL.")
     source: str | None = Field(default=None, description="Source note for the data.")
+    motion: list[str] = Field(
+        default_factory=list,
+        description="Storyboard of an animated slide: 2 to 5 steps, each one visible change. "
+        "Empty for a static slide, which is the default.",
+    )
+
+    @property
+    def motion_steps(self) -> list[str]:
+        """The steps that the slide plays. One step is no motion."""
+        steps = self.motion[: MOTION_STEPS.value]
+        return steps if len(steps) > 1 else []
 
 
 class PlannedSlidePatch(BaseModel):

@@ -48,6 +48,7 @@ class SlideBrief(BaseModel):
     is_first: bool
     is_last: bool
     current_html: str = Field(default="", description="The slide to change, for a rewrite.")
+    motion: list[str] = Field(default_factory=list, description="Steps of an animated slide.")
     directives: list[str] = Field(default_factory=list, description="Rules for every slide.")
 
     @classmethod
@@ -88,6 +89,7 @@ class SlideBrief(BaseModel):
             is_first=is_first,
             is_last=is_last,
             current_html=current_html,
+            motion=slide.content.motion_steps,
             directives=directives or [],
         )
 
@@ -122,7 +124,9 @@ class SlideBrief(BaseModel):
     @staticmethod
     def _request(slide: PlannedSlide, number: int) -> str:
         """The slide as JSON for the prompt: empty fields and the picture path are dropped."""
-        content = slide.content.model_dump(exclude={"image"}, exclude_defaults=True)
+        content = slide.content.model_dump(exclude={"image", "motion"}, exclude_defaults=True)
+        if slide.content.motion_steps:
+            content["motion"] = slide.content.motion_steps
         head = {
             "number": number,
             "purpose": slide.purpose,

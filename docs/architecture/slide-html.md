@@ -27,8 +27,9 @@ flowchart LR
 |---|---|---|
 | `SlideHtml` | Holds one section. Cuts it from a model reply. | `models.py` |
 | `Issue` | One problem: `code` and `message`. | `models.py` |
+| `SlideMotion` | Reads the steps of a slide and checks its animation. | `motion.py` |
 | `LayoutMeasurer` | Lays slides out in Chrome and reports the layout problems. | `measure.py` |
-| `SlideRenderer` | Makes a 1280 by 720 PNG of one slide. | `render.py` |
+| `SlideRenderer` | Makes a 1280 by 720 PNG of one slide, or of one step of it. | `render.py` |
 | `DeckPages` | Makes the full page from sections and a theme. | `pages.py` |
 | `Chrome` | Starts headless Chrome. Finds it with `CHROME_PATH` or on the system. | `chrome.py` |
 
@@ -52,13 +53,39 @@ The writer prompt (`decks/agents/deck/templates/slide_writer.j2`) tells the mode
 
 The layout checks are in `decks/slides/templates/measure.js.j2`: the canvas, the takeaway zone, the font size, and overlaps. An `<svg>` is in the takeaway zone when a shape that it draws is in it, not its box.
 
+## Animated slides
+
+A slide can play 2 to 5 steps. The plan gives the steps in `content.motion`. A slide without steps
+is static, and this is the default.
+
+| Rule | Detail | Enforced by |
+|---|---|---|
+| Steps | The section has `data-steps="N"`, the number of steps of the plan. | `SlideMotion` |
+| Time | Step k starts at second 3 x (k - 1). An animation starts and ends inside one step. It has `dur`, `attributeName` and `fill="freeze"`. | `SlideMotion` |
+| Animation | SVG `animate`, `animateTransform`, `animateMotion` and `set`. No CSS animation and no script. | `SlideMotion` |
+| One play | No `repeatCount` and no `repeatDur`. | `SlideMotion` |
+| Colors | No animation of a color: a browser ignores `var()` there. Animate the opacity of a second shape. | `SlideMotion` |
+| Texts | `data-step="k"` on an HTML element hides it before step k. | `SlideMotion` |
+| Change | Each step has an animation or a text that shows. | `SlideMotion` |
+
+The browser app controls the time. The page of a slide runs no script of the slide: each frame of the app has the
+same origin and no `allow-scripts`. The app reads it, moves the time of each `<svg>`, and hides the later texts with a
+`<style>` outside the section. Thus a save never holds the state of the player. Each view of a slide
+stands at its last step until the user plays it.
+
+The measure checks each step. It runs after the page loads, because the time of a drawing starts then.
+For a shape inside an `<svg>`, it checks only the takeaway zone. The renderer makes one picture for each step.
+
 ## The checks
 
 ```mermaid
 flowchart TD
     Reply[Model reply] --> Parse{Has a section?}
     Parse -->|no| Fail[Issue: root]
-    Parse -->|yes| Chrome[LayoutMeasurer]
+    Parse -->|yes| Motion[SlideMotion]
+    Motion --> Err1{Error?}
+    Err1 -->|yes| Back
+    Err1 -->|no| Chrome[LayoutMeasurer]
     Chrome --> Err2{Error?}
     Err2 -->|yes| Back[Issues go back to the writer]
     Err2 -->|no| Reviewer[SlideReviewer]

@@ -2,9 +2,10 @@ import html
 import json
 import re
 
+from decks.limits import MOTION_STEPS
 from decks.models.theme import ThemeName
 from decks.prompting.services import PromptTemplates
-from decks.slides.canvas import CANVAS_H, CANVAS_W, MIN_FONT, TAKE_TOP
+from decks.slides.canvas import CANVAS_H, CANVAS_W, MIN_FONT, STEP_SECONDS, TAKE_TOP
 from decks.slides.chrome import Chrome
 from decks.slides.exceptions import ChromeFailedError
 from decks.slides.models import Issue, SlideHtml
@@ -29,6 +30,8 @@ class LayoutMeasurer:
             height=CANVAS_H,
             take_top=TAKE_TOP,
             min_font=MIN_FONT,
+            step_seconds=STEP_SECONDS,
+            max_steps=MOTION_STEPS.value,
         )
 
     async def measure(self, slides: list[SlideHtml], theme: ThemeName) -> list[list[Issue]]:

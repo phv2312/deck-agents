@@ -1,0 +1,8 @@
+(function () {
+{% include "show_step.js.j2" %}
+
+  var step = {{ step if step is not none else 'null' }};
+  document.querySelectorAll('.slide[data-steps]').forEach(function (slide) {
+    showStep(slide, step === null ? Number(slide.dataset.steps) : step);
+  });
+})();

@@ -1,4 +1,11 @@
 Brief of the slide:
 {{ brief }}
 
+{% if steps > 1 %}
+The slide is animated. You get {{ steps }} screenshots: the end of step 1 to step {{ steps }}, in order.
+Also report: a step with no visible change from the one before; an answer that shows before its step;
+a shape or a color that says the opposite of its meaning, such as a rejected item that looks accepted.
+Judge empty space only on the last screenshot.
+{% else %}
 Review the screenshot.
+{% endif %}

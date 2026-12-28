@@ -16,6 +16,7 @@ class PlanSlideResponse(BaseModel):
     title: str = Field(description="Slide title.")
     summary: str = Field(description="One or two sentences of the key message. May be empty.")
     points: list[str] = Field(description="Key points of the slide. May be empty.")
+    motion: list[str] = Field(description="Steps of the animation. Empty for a static slide.")
 
     @classmethod
     def from_draft(cls, draft: PlannedSlide) -> Self:
@@ -25,6 +26,7 @@ class PlanSlideResponse(BaseModel):
             title=draft.title,
             summary=draft.content.summary,
             points=draft.content.points,
+            motion=draft.content.motion_steps,
         )
 
 

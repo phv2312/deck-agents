@@ -1,10 +1,10 @@
 export const MEMORY_TEXTS = {
-  open: "Ghi nhớ",
-  title: "Quy tắc của bộ slide",
+  open: "Rules",
+  title: "Deck rules",
   directives: {
-    label: "Quy tắc cho mọi slide, mỗi dòng một quy tắc",
-    hint: "Áp dụng cho các slide viết sau này. Slide đã viết không bị viết lại.",
-    save: "Lưu quy tắc",
+    label: "Rules for every slide, one per line",
+    hint: "They apply to slides written from now on. Existing slides are not rewritten.",
+    save: "Save rules",
   },
-  close: "Đóng",
+  close: "Close",
 } as const;

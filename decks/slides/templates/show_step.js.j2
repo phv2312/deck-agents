@@ -1,0 +1,10 @@
+  // Stand at the end of a step. What begins at the boundary belongs to the next one.
+  function showStep(slide, step) {
+    slide.querySelectorAll('svg').forEach(function (svg) {
+      svg.pauseAnimations();
+      svg.setCurrentTime(Math.max(0, step * {{ step_seconds }} - 0.05));
+    });
+    slide.querySelectorAll('[data-step]').forEach(function (el) {
+      el.style.visibility = Number(el.dataset.step) > step ? 'hidden' : '';
+    });
+  }

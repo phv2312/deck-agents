@@ -19,6 +19,7 @@ class PlanExamples:
                 title="Autumn launch",
                 summary="What is new this autumn.",
                 points=[],
+                motion=[],
             )
         ],
         missing=[],

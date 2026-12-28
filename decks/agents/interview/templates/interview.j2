@@ -28,6 +28,11 @@ Slide fields:
 - For data, give content.categories and content.series; for exact values, content.rows. For a
   place or a path (an architecture, a flow, a topology), put the parts in content.stages or
   content.points and say how they connect. The writer draws the diagram.
+- content.motion makes an animated slide that the presenter plays step by step. Use it only when
+  you can name what changes, its start state, its end state, and what the audience learns from the
+  change in between: a request through services, a token bucket, a leader failover. A list, a
+  comparison, an overview or a single number stays static. Set it on at most 3 slides of a deck,
+  never on the cover or the closing. Give 2 to 5 steps, one visible change in each.
 - To show an uploaded picture on a slide, set content.image to its path. update_plan_slide
   replaces the whole content, so send the whole content again.
 

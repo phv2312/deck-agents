@@ -32,6 +32,16 @@ export function PlanSlideList({ slides }: { slides: PlanSlide[] }): React.JSX.El
                 ))}
               </Box>
             ) : null}
+            {slide.motion.length > 0 ? (
+              <>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>{INTERVIEW_TEXTS.plan.motion}</Typography>
+                <Box component="ol" sx={{ m: 0, pl: 3, typography: "body2" }}>
+                  {slide.motion.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </Box>
+              </>
+            ) : null}
           </div>
         </Box>
       ))}
