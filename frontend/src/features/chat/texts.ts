@@ -35,6 +35,11 @@ export const CHAT_TEXTS = {
       const parts = [running > 0 ? `${running} running` : "", failed > 0 ? `${failed} failed` : ""].filter(Boolean);
       return parts.length > 0 ? parts.join(", ") : "Done";
     },
+    progress: {
+      searching: (query: string): string => `Searching: ${query}`,
+      reading: (url: string): string => `Reading: ${url}`,
+      step: (task: string): string => task,
+    },
     status: { running: "Running", done: "Done", error: "Error" } satisfies Record<ToolStatus, string>,
   },
 } as const;

@@ -1,9 +1,16 @@
 export type ToolStatus = "running" | "done" | "error";
 
+export interface ToolProgress {
+  action: "searching" | "reading" | "step";
+  detail: string;
+}
+
 export interface ToolCall {
   id: string;
   name: string;
   status: ToolStatus;
+  /** What a running call does now. The history does not have it. */
+  progress?: ToolProgress;
 }
 
 export interface Question {
@@ -42,6 +49,7 @@ export type StreamEvent =
   | { type: "run_started"; agent: string; phase: string }
   | { type: "token"; text: string }
   | { type: "tool_started"; name: string }
+  | ({ type: "tool_progress"; name: string } & ToolProgress)
   | { type: "tool_finished"; name: string; ok: boolean }
   | ({ type: "question" } & Question)
   | { type: "plan_updated"; revision: number; slide_count: number; missing: string[] }
