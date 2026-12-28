@@ -12,7 +12,8 @@ the slides appear. It is built with [Pydantic AI](https://ai.pydantic.dev) and i
 
 ## How it works
 
-1. An interview agent asks questions and writes a plan.
+1. An interview agent asks questions and writes a plan. When the topic needs facts from the web,
+   it first researches the topic and saves `research.md` in the project.
 2. You approve the plan. No deck is built without your approval.
 3. A deck agent starts one writer for each slide. The writers work in the background, so you can keep
    chatting, add a request to a slide that is in work, or stop the writers.

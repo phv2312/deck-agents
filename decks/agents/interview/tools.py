@@ -33,6 +33,7 @@ async def add_plan_slides(
     shows that picture.
     """
     service = InterviewService.from_context(ctx.deps)
+    await service.require_backed(slides)
     ids, plan = await service.add_slides(slides, after_id=after_id)
     await ctx.emit(PlanChanged.of(plan))
     return f"added {', '.join(ids)}"
@@ -43,6 +44,7 @@ async def update_plan_slide(
 ) -> str:
     """Change fields of a plan slide. Fields left empty stay as they are."""
     service = InterviewService.from_context(ctx.deps)
+    await service.require_backed_patch(slide_id, patch)
     await ctx.emit(PlanChanged.of(await service.update_slide(slide_id, patch)))
     return f"updated {slide_id}"
 

@@ -6,7 +6,7 @@ The agent layer turns a chat into a plan, and then a plan into a deck. The agent
 
 ## How it works
 
-A user starts with a rough idea. That is not enough to make good slides. Thus the **interview agent** first asks questions and writes a **plan**: the audience, the theme, and one outline for each slide.
+A user starts with a rough idea. That is not enough to make good slides. Thus the **interview agent** first asks questions and writes a **plan**: the audience, the theme, and one outline for each slide. When the topic needs facts from the web, it first starts a [research](#research).
 
 The user reads the plan and approves it. This is the point of control: no deck is built from a plan without approval.
 
@@ -31,6 +31,30 @@ flowchart LR
     Writer -.-> Reviewer[SlideReviewer]
     Writer -->|save_slide| Built[(deck.json)]
 ```
+
+### Research
+
+```mermaid
+sequenceDiagram
+    participant I as Interview agent
+    participant R as Research agent
+    participant F as research.md
+    I->>R: research(topic)
+    R->>R: plan, search and read pages
+    R-->>F: the result
+    F-->>I: state of the agent
+    I->>I: ask the user, then write the plan
+```
+
+`research` is a tool of the interview agent. `ResearchService` runs the research agent and saves one file, `research.md`. A new research replaces the file. The tool runs at most one time in a turn. The deck agent reads the same file. A model without web search has no `research` tool.
+
+- The research agent plans, searches the web and reads text pages. It has a limit of model requests and a time limit. Near a limit, the agent stops the search and writes the result from what it has.
+- A page that does not load is a failed call, and the research continues.
+- The file holds text from web pages. Thus it is a state of the interview agent with no authority.
+- A slide of the plan can cite the file: its `content.source` holds a URL of the file. Then each number of the slide must be in the file. The tools of the two agents check this, also for animation steps. A change of a slide is checked only for the numbers that it adds. A change that the user makes is not checked. One digit alone and the time of an animation step are not checked.
+- The check does not prove that the number is correct, or that the file matches its source.
+- The tokens of the research count in the [token budget](#token-budget).
+- The client gets `tool_started` and `tool_finished` for `research`. It gets no progress between them. The stream sends a comment line while it is silent.
 
 ### Changes outside the chat
 
@@ -95,9 +119,10 @@ After the approval, the deck agent has two plan tools, `add_plan_slides` and `se
 |---|---|---|
 | `ProjectRunner` | Runs one chat turn and streams its events. | `agents/runner.py` |
 | Interview agent | Asks questions and edits the plan. | `agents/interview/` |
+| Research agent | Researches a topic for the interview. | `agents/research/` |
 | Deck agent | Directs the writers. Tools: `add_plan_slides`, `set_motion`, `set_theme`, `status`, and those of [orchestration](orchestration.md#tools). | `agents/deck/` |
 | `SlideWriting`, `SlideReviewer` | Check, review and save the slide of a writer. | `agents/deck/services/` |
-| Capabilities | Logs, tool failures, run failures, events, history trimming and budget. | `agents/capabilities.py`, `agents/deck/capabilities.py` |
+| Capabilities | Logs, tool failures, run failures, events, history trimming and budget. | `agents/capabilities.py` |
 | Models | Builds the Claude and Azure models. | `agents/llm.py` |
 | `DeckChecks` | Checks the slides of a deck and changes its theme. | `agents/deck/services/deck_checks.py` |
 | `SlideOps` | Adds, copies, removes and moves slides. | `agents/deck/services/slide_ops.py` |
@@ -140,6 +165,7 @@ One folder holds one project.
 |---|---|
 | `project.json` | Name and creation time. |
 | `plan.json` | The plan. |
+| `research.md` | The research of the topic, when the interview did one. |
 | `deck.json` | The theme, the revision (a number that grows with each change), and the id and HTML of each slide. |
 | `conversation.json` | The chat, as the conversation store of Pydantic AI keeps it. A turn loads only the newest part. |
 | `usage.json` | The tokens that the project used, and its budget. |

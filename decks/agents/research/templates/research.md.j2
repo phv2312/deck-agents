@@ -1,0 +1,47 @@
+# {{ research.title }}
+
+Accessed on {{ accessed }}.
+
+## Summary
+
+{{ research.summary }}
+
+## Sources
+
+{% for item in research.sources %}
+- {{ item }}
+{% endfor %}
+
+## Background
+
+{{ research.background }}
+
+## How it works
+
+{{ research.how_it_works }}
+
+## Highlights
+
+{% for item in research.highlights %}
+- {{ item }}
+{% endfor %}
+{% if research.benchmarks %}
+
+## Benchmarks
+
+{% for item in research.benchmarks %}
+- {{ item.result }} ({{ item.conditions }}). Quote: "{{ item.quote }}" {{ item.url }}
+{% endfor %}
+{% endif %}
+
+## Limitations
+
+{% for item in research.limitations %}
+- {{ item }}
+{% endfor %}
+
+## Not checked
+
+{% for item in research.uncertainties %}
+- {{ item }}
+{% endfor %}

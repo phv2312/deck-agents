@@ -13,7 +13,7 @@ from pydantic_ai.capabilities import (
     WrapModelRequestHandler,
     WrapToolExecuteHandler,
 )
-from pydantic_ai.exceptions import AgentRunError, UsageLimitExceeded
+from pydantic_ai.exceptions import AgentRunError, SkipToolExecution, UsageLimitExceeded
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -84,6 +84,8 @@ class StepLogging(AbstractCapability[object]):
         started = time.monotonic()
         try:
             result = await handler(args)
+        except SkipToolExecution:  # a budget refused the call: not a failure of the tool
+            raise
         except Exception as error:
             cause = error.__cause__ or error  # ToolFailures wraps the error of the tool
             self._log(ctx, "tool", started, tool=call.tool_name, error=type(cause).__name__)
@@ -205,6 +207,30 @@ class TrimOldOutputs(AbstractCapability[ProjectContext]):
             for p in message.parts
         ]
         return replace(message, parts=parts)
+
+
+@dataclass
+class ProjectBudget(AbstractCapability[ProjectContext]):
+    """Stop before a model call when the project has no tokens left, and store what it used."""
+
+    async def before_model_request(
+        self, ctx: RunContext[ProjectContext], request_context: ModelRequestContext
+    ) -> ModelRequestContext:
+        await ctx.deps.repos.usage.ensure_available()
+        return request_context
+
+    async def after_model_request(
+        self,
+        ctx: RunContext[ProjectContext],
+        *,
+        request_context: ModelRequestContext,
+        response: ModelResponse,
+    ) -> ModelResponse:
+        usage = response.usage
+        await ctx.deps.repos.usage.record(
+            RunTokens.of_request(usage.input_tokens, usage.cache_read_tokens, usage.output_tokens)
+        )
+        return response
 
 
 # They hold nothing of a run, so all agents and runs share them.
