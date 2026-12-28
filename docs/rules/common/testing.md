@@ -14,7 +14,7 @@ This rule overrides each rule in `docs/rules/` that asks for a test.
 
 | Folder | What it covers | When it runs |
 |---|---|---|
-| `tests/smoke/` | The app starts, one deck goes from chat to slides with a scripted model, the templates render, the layout check works. | `uv run pytest`, after each change and in CI. |
-| `tests/live/` | The same flow with the real Claude, and one element edit. | `uv run pytest -m live`, only when the user asks. It uses the quota of the subscription. |
+| `tests/smoke/` | The app starts, and the main flow runs from end to end with fakes for the paid services. | `uv run pytest`, after each change and in CI. |
+| `tests/live/` | The main flow with the real services. | `uv run pytest -m live`, only when the user asks. It costs money or quota. |
 
-A smoke test never calls a real model.
+A smoke test never calls a paid service, for example a real model.

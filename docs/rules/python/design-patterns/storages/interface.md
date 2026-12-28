@@ -91,7 +91,7 @@ class StorageUnavailableError(StorageError):
     reason: str
 ```
 
-A repository converts `ObjectNotFoundError` into its own feature error, for example `DeckNotFoundError`.
+A repository converts `ObjectNotFoundError` into its own feature error, for example `TicketNotFoundError`.
 
 ## Base class
 
@@ -162,7 +162,7 @@ Each backend obeys these rules. The contract test suite checks them.
 | `read`, `stat` | Raise `ObjectNotFoundError` when the key does not exist. |
 | `write` | Create the missing parents. Replace an old object. A write is atomic. |
 | `delete` | Is idempotent. A missing key is not an error. |
-| `list_objects` | Returns objects only, in ascending key order. A prefix is a string match, not a folder: `decks/d-1` also matches `decks/d-10/a.png`. |
+| `list_objects` | Returns objects only, in ascending key order. A prefix is a string match, not a folder: `tickets/t-1` also matches `tickets/t-10/a.png`. |
 | All | Raise `StorageUnavailableError` for an I/O, network, or permission failure. |
 
 The interface reads and writes `bytes`. Add stream methods only when objects are too large for memory, for example larger than 100 MB.

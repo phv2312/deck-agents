@@ -49,13 +49,13 @@ To remove a cycle:
 - When a lower module calls an object of a higher module, declare a `Protocol` in the lower module. Give it only the members that the lower module calls. The types in its signatures also come from lower modules.
 
 ```python
-class LayoutChecks(Protocol):
-    async def check(self, slides: list[Slide]) -> list[Issue]: ...
+class OrderChecks(Protocol):
+    async def check(self, orders: list[Order]) -> list[Issue]: ...
 
 
 @dataclass
 class ReportContext:
-    checker: LayoutChecks
+    checker: OrderChecks
 ```
 
 ## Settings
