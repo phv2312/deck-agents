@@ -31,4 +31,4 @@ You need a build or a rewrite in progress. See [scenario 3](./03-build.md).
 
 ## If it fails
 
-- The slide does not show your words: ask again when the state is **Sẵn sàng**.
+- The slide does not show your words: ask again when the state is **Ready**.

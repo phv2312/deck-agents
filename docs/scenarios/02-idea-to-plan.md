@@ -16,23 +16,23 @@ Start on the deck of [scenario 1](./01-create-a-deck.md). If you want rules for 
 
    ![The first message before you send it](./images/02-message.png)
 
-2. If the assistant has a question, the right side shows it with choices. Select a choice, or select **Khác** and type your answer. Then select **Gửi câu trả lời**. A clear first message gives fewer questions.
+2. If the assistant has a question, the right side shows it with choices. Select a choice, or select **Other** and type your answer. Then select **Send answer**. A clear first message gives fewer questions.
 
-3. Wait until the state is **Kế hoạch cần xem**. Read **Xem lại kế hoạch**. It shows what the assistant knows, then each slide with its title and its points.
+3. Wait until the state is **Plan to review**. Read **Review the plan**. It shows what the assistant knows, then each slide with its title and its points.
 
    ![The plan to review](./images/02-plan-review.png)
 
-4. To change the plan, select **Yêu cầu chỉnh sửa**. Write the change in **Cần chỉnh sửa gì?**. Select **Gửi chỉnh sửa**. Then read the new plan.
+4. To change the plan, select **Request changes**. Write the change in **What should change?**. Select **Send changes**. Then read the new plan.
 
    ![A request to change the plan](./images/02-plan-changes.png)
 
-5. Select **Duyệt kế hoạch**. The chat shows **Kế hoạch đã được duyệt. Hãy tạo bộ slide.** The build starts.
+5. Select **Approve plan**. The chat shows **The plan is approved. Build the deck.** The build starts.
 
 6. Continue with [scenario 3](./03-build.md).
 
 ## Check
 
-- While the assistant works, the state is **Trợ lý đang làm việc**. The chat shows the tools that it uses.
+- While the assistant works, the state is **The assistant is working**. The chat shows the tools that it uses.
 - The plan says how many slides it has.
 - The deck name is now the title of the first slide.
 - After the approval, you cannot approve again. To change the slides, ask in the chat.

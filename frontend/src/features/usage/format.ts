@@ -1,5 +1,5 @@
-const SHORT = new Intl.NumberFormat("vi", { maximumFractionDigits: 1 });
-const EXACT = new Intl.NumberFormat("vi");
+const SHORT = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
+const EXACT = new Intl.NumberFormat("en");
 const THOUSAND = 1_000;
 const MILLION = 1_000_000;
 

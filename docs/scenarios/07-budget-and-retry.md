@@ -4,11 +4,11 @@
 
 Goal: see the tokens of a deck, reach the budget, and raise it.
 
-You need a deck with the state **Sẵn sàng**.
+You need a deck with the state **Ready**.
 
 ## Read the usage
 
-1. Look at the message field. It shows **còn …**, the tokens that are left.
+1. Look at the message field. It shows **… left**, the tokens that are left.
 
 2. Select that text. A panel shows the tokens that are left, the share that is used, a label, the input, the output and the cached tokens.
 
@@ -16,10 +16,10 @@ You need a deck with the state **Sẵn sàng**.
 
 | Label | Share of the budget that is used |
 |---|---|
-| **Tiết kiệm** | Below 50% |
-| **Vừa phải** | 50% to 80% |
-| **Gần hết** | 80% to 100% |
-| **Hết ngân sách** | 100% |
+| **Low** | Below 50% |
+| **Moderate** | 50% to 80% |
+| **Almost used up** | 80% to 100% |
+| **Out of budget** | 100% |
 
 Cached tokens are a part of the input. The total does not count them.
 
@@ -27,9 +27,9 @@ Cached tokens are a part of the input. The total does not count them.
 
 This part does not use the model.
 
-1. In **Ngân sách token**, enter `1000`. Select **Lưu ngân sách**.
+1. In **Token budget**, enter `1000`. Select **Save budget**.
 
-2. Close the panel. A notice says that the deck used its budget. The field shows **Đã hết ngân sách**. You cannot send a message.
+2. Close the panel. A notice says that the deck used its budget. The field shows **Budget used up**. You cannot send a message.
 
    ![The budget is used up](./images/07-used-up.png)
 

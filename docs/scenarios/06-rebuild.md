@@ -18,7 +18,7 @@ First do [scenario 3](./03-build.md).
 
    ![The assistant asks you to confirm](./images/06-confirm.png)
 
-3. Wait until the blue notice **Đang viết … slide** goes away.
+3. Wait until the blue notice **Writing … slides** goes away.
 
 ## Check
 

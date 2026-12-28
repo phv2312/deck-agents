@@ -10,7 +10,7 @@ Every agent uses one model: `DECKS_CLAUDE_MODEL`, or `AZURE_OPENAI_DEPLOYMENT`. 
 
 ## Standing directives
 
-The user keeps rules for every slide, such as "at most 5 bullets", in `memory.json`. The UI button **Ghi nhớ** and `PUT …/directives` edit them.
+The user keeps rules for every slide, such as "at most 5 bullets", in `memory.json`. The UI button **Rules** and `PUT …/directives` edit them.
 
 | Reader | How it gets them |
 |---|---|

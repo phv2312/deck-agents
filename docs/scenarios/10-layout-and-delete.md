@@ -10,9 +10,9 @@ You need a built deck.
 
 The fold button shows only when the window is at least 1200 pixels wide.
 
-1. Open the deck. Select the icon at the top left of the slide panel, **Thu gọn khung trò chuyện**.
+1. Open the deck. Select the icon at the top left of the slide panel, **Collapse chat**.
 
-2. The chat goes away, and the slide gets the room. To open the chat again, select the chat icon at the same place, **Mở khung trò chuyện**.
+2. The chat goes away, and the slide gets the room. To open the chat again, select the chat icon at the same place, **Open chat**.
 
    ![The chat is folded](./images/10-chat-folded.png)
 
@@ -28,13 +28,13 @@ Use a deck that you do not need.
 
    ![The start page with one deck](./images/10-start-with-deck.png)
 
-2. Point at the card. Select the trash icon. A dialog asks **Xóa bộ slide này?**.
+2. Point at the card. Select the trash icon. A dialog asks **Delete this deck?**.
 
    ![The delete dialog](./images/10-delete-dialog.png)
 
-3. Select **Hủy**. The deck stays.
+3. Select **Cancel**. The deck stays.
 
-4. Select the trash icon again. Select **Xóa bộ slide**.
+4. Select the trash icon again. Select **Delete deck**.
 
 5. Open the old address of the deck, `/projects/<id>`.
 
@@ -42,7 +42,7 @@ Use a deck that you do not need.
 
 - Folding the chat does not lose messages.
 - After the delete, the card is gone.
-- The old address shows that the deck does not exist, with a way back to **Tất cả bộ slide**.
+- The old address shows that the deck does not exist, with a way back to **All decks**.
 
 ## Known limits
 
