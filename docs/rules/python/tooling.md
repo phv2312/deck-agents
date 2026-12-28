@@ -76,3 +76,20 @@ ancestors =
 - Add each new feature to `containers`.
 - `a | b` in `layers` means that `a` and `b` cannot import each other.
 - Use a `forbidden` contract for a package that a layer must not import. Set `include_external_packages = True` when the package is third-party.
+
+### Shared packages
+
+When the app has [shared packages](./project-layout.md#shared-models-and-repositories), add this contract. It stops a shared package from an import of a feature, and shared data from an import of a shared repository.
+
+```ini
+[importlinter:contract:shared]
+name = Features, then shared repositories, then shared data
+type = layers
+layers =
+    (app.orders) : (app.tickets)
+    (app.repositories)
+    (app.tables) | (app.models)
+```
+
+- Add each new feature to the first line. The contract does not check a feature that it does not list.
+- `:` lets the features import each other. The cycle contract controls that.

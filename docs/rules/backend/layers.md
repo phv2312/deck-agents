@@ -4,7 +4,7 @@ This rule extends [modular-design.md](../python/modular-design.md) for an HTTP s
 
 ## Layout
 
-Add these items to the feature layout:
+Add these items to the [feature layout](../python/project-layout.md):
 
 ```
 <app>/
@@ -79,4 +79,4 @@ forbidden_modules =
     app.*.payloads
 ```
 
-Set `include_external_packages = True` under `[importlinter]`.
+Set `include_external_packages = True` under `[importlinter]`. When the app has [shared packages](../python/project-layout.md#shared-models-and-repositories), add `app.models`, `app.tables`, and `app.repositories` to `source_modules`. The patterns with `*` do not match them.
