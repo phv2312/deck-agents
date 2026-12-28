@@ -1,27 +1,6 @@
 # Modular Design
 
-## Project layout
-
-Organize the code by feature, not by type. `<app>` is the top-level package.
-
-```
-<app>/
-  settings.py        # Settings
-  container.py       # Container: creates and connects the process-wide objects
-  exceptions.py      # AppError, the base class of all errors
-  <feature>/
-    models.py        # data classes and pydantic models
-    services.py      # business logic
-    repositories.py  # stores and repositories
-    <strategies>.py  # a strategy base class and its strategies
-    commands.py      # CLI commands
-    exceptions.py    # feature errors
-    templates/       # Jinja2 templates
-tests/
-  <feature>/         # mirrors <app>/<feature>/
-```
-
-Add a file only when the feature needs it. When a file grows too large, make it a package.
+The folders and the place of each file are in [project-layout.md](./project-layout.md).
 
 ## Layer direction
 
@@ -49,13 +28,13 @@ To remove a cycle:
 - When a lower module calls an object of a higher module, declare a `Protocol` in the lower module. Give it only the members that the lower module calls. The types in its signatures also come from lower modules.
 
 ```python
-class LayoutChecks(Protocol):
-    async def check(self, slides: list[Slide]) -> list[Issue]: ...
+class OrderChecks(Protocol):
+    async def check(self, orders: list[Order]) -> list[Issue]: ...
 
 
 @dataclass
 class ReportContext:
-    checker: LayoutChecks
+    checker: OrderChecks
 ```
 
 ## Settings

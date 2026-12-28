@@ -103,7 +103,7 @@ class ReceiptService:
             await self._mailer.send(order.email, ReceiptEmail(order))
 
 
-# app/db/sent_emails.py, shared by each feature that sends email
+# app/tables/sent_email.py, shared by each feature that sends email
 class SentEmail(Base):
     """The record of one sent email. The key is its operation key."""
 
@@ -111,6 +111,7 @@ class SentEmail(Base):
     key: Mapped[str] = mapped_column(primary_key=True)
 
 
+# app/repositories/sent_email.py
 class SentEmailRepository:
     async def add(self, key: str) -> bool:
         """Insert the record of one email. Return False when the record exists."""

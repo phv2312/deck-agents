@@ -12,7 +12,7 @@ A file storage is a strategy (see [../strategy.md](../strategy.md)) and the stor
 
 ## Use it when
 
-- Code reads or writes files that must survive a restart, for example uploads, rendered slides, or exported decks.
+- Code reads or writes files that must survive a restart, for example uploads, generated reports, or exports.
 - The deployment target can change between the local disk and object storage.
 
 Do not use it for temporary files that one process creates and deletes. Use `tempfile` for them.
@@ -34,7 +34,7 @@ Only `container.py` imports `local.py` and `s3.py`. Other code imports `base.py`
 ## Rules
 
 - A storage does raw I/O only. It knows keys and bytes. It does not know domain models.
-- A repository builds the keys, for example `f"decks/{deck_id}/slides/{index}.png"`. A service never builds a key.
+- A repository builds the keys, for example `f"tickets/{ticket_id}/photos/{index}.png"`. A service never builds a key.
 - The key space is flat. There are no folders. A `/` in a key is only a character. `list_objects(prefix)` returns each object under the prefix, at all depths.
 - Put a method in `FileStorage` only when every backend can do it. A backend never raises `NotImplementedError`.
 - Each backend converts only its own error types into storage errors. Do not catch `Exception`. A bug must not look like a storage failure.
@@ -75,8 +75,8 @@ async def storage(
 
 async def test_read_returns_written_bytes(storage: FileStorage) -> None:
     """Test that ``read`` returns the bytes that ``write`` stored."""
-    await storage.write("decks/d-1/slide.png", b"png")
-    assert await storage.read("decks/d-1/slide.png") == b"png"
+    await storage.write("tickets/t-1/photo.png", b"png")
+    assert await storage.read("tickets/t-1/photo.png") == b"png"
 ```
 
 ## Checklist

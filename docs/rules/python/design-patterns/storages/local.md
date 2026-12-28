@@ -7,7 +7,7 @@ The examples omit imports.
 ## Rules
 
 - The Container gives the root directory to the constructor. The constructor resolves it to an absolute path.
-- The key `decks/d-1/slide.png` is the file `<root>/decks/d-1/slide.png`.
+- The key `tickets/t-1/photo.png` is the file `<root>/tickets/t-1/photo.png`.
 - Resolve each path, then check that it is inside the root. `check_key` refuses `..`, but a symbolic link can still point out of the root.
 - Run each blocking file call with `asyncio.to_thread`. See [../../coding-style.md](../../coding-style.md).
 - Write to a hidden temporary file in the same directory, then rename it onto the target. A rename in one file system is atomic. Keys cannot start with `.`, so a temporary file is never a key.

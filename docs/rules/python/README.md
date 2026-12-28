@@ -6,6 +6,7 @@
 | [coding-style.md](./coding-style.md) | You write any code. |
 | [docstrings.md](./docstrings.md) | You write a docstring or a comment, or you remove one. |
 | [tooling.md](./tooling.md) | You change the lint, type, or import checks, or you start a project. |
+| [project-layout.md](./project-layout.md) | You add a folder or a file, you split a file, or you start a project. |
 | [modular-design.md](./modular-design.md) | You add a module, a feature, or an error class, or you start a project. |
 | [design-patterns/](./design-patterns/README.md) | You add variants of one task, code that reads or writes persistent data, or file storage on disk or S3. |
 | [dependency-injection.md](./dependency-injection.md) | You create services, repositories, strategies, clients, or resources, or you decide what a class receives. |

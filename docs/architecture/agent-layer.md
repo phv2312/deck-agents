@@ -108,6 +108,30 @@ After the approval, the deck agent has one plan tool, `add_plan_slides`. It dire
 | Repositories | Read and write the project files. | `repos/` |
 | `Container` | Creates the clients, agents, and repositories. | `container.py` |
 
+## Run context
+
+`ProjectContext` in `agents/context.py` gives the tools of one chat turn their collaborators. `ProjectContext.create` makes a new one for each turn. A service that cannot be imported there is a `Protocol`, for example `LayoutChecks`.
+
+## Tools of the agents
+
+The interview agent and the deck agent put their tool tuple in a `FunctionToolset(sequential=True, strict=True)`. The writer is different: its own tool is `read_brief`, and its output is `save_slide`. The Harness also gives it `ask_parent`, to ask the deck agent a question. It has no `ToolFailures`, so a failed call of a writer does not use `failure_text`. An import-linter contract keeps `decks.models`, `decks.storages`, `decks.limits` and `decks.settings` free of Pydantic AI.
+
+## Events of a turn
+
+`ProjectRunner` starts each turn as a task. The client gets only the events in `agents/models.py`, joined in `StreamEvent`. `ClientEvents` in `agents/events.py` makes them from the events of Pydantic AI. A tool that must tell the client more calls `ctx.emit`.
+
+The task never raises into the stream. It emits an `ErrorEvent`, stores the usage, and sends `Done`. When the client leaves, the runner cancels the turn and waits for it, with a time limit. The cancel of a turn stops a writer that the turn still waits for, but not a writer in the background ([orchestration](orchestration.md#stop-and-restart)).
+
+A second turn on a project gets `TurnInProgressError`. See [the HTTP API](http-api.md) for the lock.
+
+## Chat history
+
+`ConversationRepository` in `repos/conversation.py` is the `ConversationStore` of the app. The id of the conversation is the id of the project. Each turn sets `conversation.usage` to zero, so that the limits and the meter count one turn.
+
+## Tests
+
+The smoke tests in `tests/smoke/` take one deck from chat to slides. `ScriptedModel` in `tests/smoke/scripted.py` answers for the model. The tests in `tests/live/` call the real Claude: run them with `-m live`.
+
 ## Project files
 
 One folder holds one project.
@@ -191,5 +215,5 @@ This is not a chat turn. It has no chat history and no phase. The client sends t
 - [Orchestration](orchestration.md)
 - [Slide HTML](slide-html.md)
 - [HTTP API](http-api.md)
-- [AI rules](../rules/ai/README.md): tools, context, streams, and sessions.
+- [AI rules](../rules/ai/README.md): agents, tools, context, sub-agents, streams, and sessions.
 - [Template rules](../rules/python/templates.md): prompts.
