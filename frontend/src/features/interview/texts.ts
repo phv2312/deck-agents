@@ -22,6 +22,7 @@ export const INTERVIEW_TEXTS = {
     theme: "Giao diện",
     audience: "Người xem",
     noSummary: "Chưa có tóm tắt.",
+    motion: "Chuyển động từng bước",
     missing: (items: string[]): string => `Còn thiếu: ${items.join(", ")}.`,
     approve: "Duyệt kế hoạch",
     approving: "Đang duyệt kế hoạch",

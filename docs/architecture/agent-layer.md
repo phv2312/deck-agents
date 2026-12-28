@@ -87,7 +87,7 @@ No file holds the phase. `Plan.phase(deck, writing=...)` derives it: `draft` bef
 
 The user approves with a button of the client, not with a chat message. The API call is `POST …/plan/approve`.
 
-After the approval, the deck agent has one plan tool, `add_plan_slides`. It directs the writers: it can generate the deck, rewrite slides, add new slides, change the theme and read the state. In `generated`, the user can also add a blank slide, copy a slide, remove a slide, or move a slide. `SlideOps` does this without a model. It changes the plan and the deck, and the plan stays approved. Before the deck agent adds slides, it asks the user in the chat for what is missing and shows the new slides.
+After the approval, the deck agent has two plan tools, `add_plan_slides` and `set_motion`. It directs the writers: it can generate the deck, rewrite slides, add new slides, change the theme and read the state. In `generated`, the user can also add a blank slide, copy a slide, remove a slide, or move a slide. `SlideOps` does this without a model. It changes the plan and the deck, and the plan stays approved. Before the deck agent adds slides, it asks the user in the chat for what is missing and shows the new slides.
 
 ## Where to look
 
@@ -95,7 +95,7 @@ After the approval, the deck agent has one plan tool, `add_plan_slides`. It dire
 |---|---|---|
 | `ProjectRunner` | Runs one chat turn and streams its events. | `agents/runner.py` |
 | Interview agent | Asks questions and edits the plan. | `agents/interview/` |
-| Deck agent | Directs the writers. Tools: `add_plan_slides`, `set_theme`, `status`, and those of [orchestration](orchestration.md#tools). | `agents/deck/` |
+| Deck agent | Directs the writers. Tools: `add_plan_slides`, `set_motion`, `set_theme`, `status`, and those of [orchestration](orchestration.md#tools). | `agents/deck/` |
 | `SlideWriting`, `SlideReviewer` | Check, review and save the slide of a writer. | `agents/deck/services/` |
 | Capabilities | Logs, tool failures, run failures, events, history trimming and budget. | `agents/capabilities.py`, `agents/deck/capabilities.py` |
 | Models | Builds the Claude and Azure models. | `agents/llm.py` |

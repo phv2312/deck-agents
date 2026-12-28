@@ -25,13 +25,20 @@ export interface SlideDom {
   startEdit: (path: Path, onDone: () => void) => boolean;
 }
 
-/** Select, edit, and serialize the `<section>` of the slide inside the frame. */
-export function useSlideDom(doc: Document | null): SlideDom {
+/**
+ * Select, edit, and serialize the `<section>` of the slide inside the frame. `onChange` runs after each
+ * change of the elements: a new or copied drawing starts its own time.
+ */
+export function useSlideDom(doc: Document | null, onChange: () => void): SlideDom {
   const section = doc ? sectionOf(doc) : null;
   const at = (path: Path | null): Element | null => (section && path ? elementAt(section, path) : null);
   const block = (path: Path): Element | null => {
     const element = at(path);
     return section && element ? blockOf(section, element) : null;
+  };
+  const changed = <T>(result: T): T => {
+    if (result) onChange();
+    return result;
   };
   return {
     html: () => (section ? serialize(section) : null),
@@ -52,24 +59,24 @@ export function useSlideDom(doc: Document | null): SlideDom {
       return section && element && path.length > 0 ? (pathTo(section, element) ?? path) : path;
     },
     outer: (path) => (section ? outerHtml(section, path) : null),
-    restore: (html) => (section ? replaceElement(section, html) : false),
+    restore: (html) => changed(section ? replaceElement(section, html) : false),
     swap: (path, html) => {
       const element = at(path);
-      return element ? replaceElement(element, html) : false;
+      return changed(element ? replaceElement(element, html) : false);
     },
     remove: (path) => {
       const element = block(path);
       if (!element || element === section) return false;
       element.remove();
-      return true;
+      return changed(true);
     },
     duplicate: (path) => {
       const element = block(path);
-      return section && element && element !== section ? duplicateBlock(section, element) : null;
+      return changed(section && element && element !== section ? duplicateBlock(section, element) : null);
     },
     table: (path, op) => {
       const cell = at(path);
-      return cell ? changeTable(cell, op) : false;
+      return changed(cell ? changeTable(cell, op) : false);
     },
     startEdit: (path, onDone) => {
       const element = at(path);

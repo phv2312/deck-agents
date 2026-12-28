@@ -22,6 +22,10 @@ Notes:
 {% elif brief.is_last %}
 - This is the last slide: use `<section class="slide dark">` and do not add a takeaway.
 {% endif %}
+{% if brief.motion %}
+
+{% include "slide_motion.j2" %}
+{% endif %}
 {% if brief.current_html %}
 
 This is the current HTML of the slide:

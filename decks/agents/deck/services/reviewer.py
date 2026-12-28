@@ -49,14 +49,17 @@ class SlideReviewer:
 
         ``images`` maps picture names to their data URIs.
         """
-        png = await self._renderer.png(slide, theme, images=images)
-        picture = BinaryImage(await asyncio.to_thread(self._smaller, png), media_type="image/png")
-        text = self._prompts.review(brief)
+        pngs = await self._renderer.pngs(slide, theme, images=images)
+        pictures = [
+            BinaryImage(await asyncio.to_thread(self._smaller, png), media_type="image/png")
+            for png in pngs
+        ]
+        text = self._prompts.review(brief, steps=len(pictures))
         if budget_check is not None:
             await budget_check()
         try:
             result = await self._agent.run(
-                [text, picture],
+                [text, *pictures],
                 usage_limits=UsageLimits(request_limit=limits.SCHEMA_ANSWER_TURNS.value),
             )
         except (ModelRunError, ModelUnavailableError) as error:

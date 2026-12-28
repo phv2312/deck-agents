@@ -10,7 +10,7 @@ A **reviewer** judges each slide that a writer makes.
 
 It answers with a `Review`: a list of at most 5 findings that the writer can repair. Each finding goes back to the writer. It counts against `writer_max_attempts`. No finding means that the slide is good.
 
-Each look is one new request: the brief and a picture 960 px wide, without the HTML and without the earlier looks.
+Each look is one new request: the brief and a picture 960 px wide, without the HTML and without the earlier looks. For an animated slide, the request has one picture for each step.
 
 ## When there is no review
 

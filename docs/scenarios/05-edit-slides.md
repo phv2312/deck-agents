@@ -15,6 +15,12 @@ You need a deck with the state **Sẵn sàng**.
 | Slide, in the middle | Click a text or a table cell to edit it. Click another block to select it. |
 | **Đã lưu**, at the top right | The server has your last change. |
 
+## Animated slides
+
+A slide with steps shows three buttons under it: **Bước trước**, **Phát từ đầu** and
+**Bước tiếp theo**. The slide opens at its last step, so that you can edit every part of it. A click
+on a block also shows the last step.
+
 ## Edit by hand
 
 1. Point at a block of slide 1. An outline shows. Click it.

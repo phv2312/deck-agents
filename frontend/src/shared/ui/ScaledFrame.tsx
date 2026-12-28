@@ -2,6 +2,7 @@ import Box from "@mui/material/Box";
 import { useRef } from "react";
 
 import { useElementWidth } from "@/shared/hooks";
+import { showStep } from "@/shared/motion";
 
 interface ScaledFrameProps {
   /** The URL of the page. Give `srcDoc` instead when the page is in memory. */
@@ -13,11 +14,15 @@ interface ScaledFrameProps {
   height: number;
   /** Load the page only when it comes near the screen. Use it for a long list. */
   lazy?: boolean;
-  /** Makes the frame take the mouse and lets the parent read its document. The page runs no script. */
+  /** Runs each time the page loads. It makes the frame take the mouse. */
   onLoad?: (frame: HTMLIFrameElement) => void;
 }
 
-/** A page of the backend, scaled to the width of its box. It ignores the mouse and the keyboard, unless `onLoad` is set. */
+/**
+ * A page of the backend, scaled to the width of its box. It ignores the mouse and the keyboard, unless
+ * `onLoad` is set. The page runs no script; the parent reads its document, and an animated slide
+ * stands at its last step.
+ */
 export function ScaledFrame({ src, srcDoc, title, width, height, lazy = false, onLoad }: ScaledFrameProps): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
   const scale = useElementWidth(ref) / width;
@@ -27,8 +32,11 @@ export function ScaledFrame({ src, srcDoc, title, width, height, lazy = false, o
         title={title}
         src={src}
         srcDoc={srcDoc}
-        sandbox={onLoad ? "allow-same-origin" : ""}
-        onLoad={onLoad ? (event) => onLoad(event.currentTarget) : undefined}
+        sandbox="allow-same-origin"
+        onLoad={(event) => {
+          if (event.currentTarget.contentDocument) showStep(event.currentTarget.contentDocument);
+          onLoad?.(event.currentTarget);
+        }}
         loading={lazy ? "lazy" : "eager"}
         tabIndex={-1}
         style={{

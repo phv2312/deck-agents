@@ -1,6 +1,6 @@
-(function () {
-  var W = {{ width }}, H = {{ height }}, TAKE_TOP = {{ take_top }}, MIN_FONT = {{ min_font }};
-  var out = [];
+window.addEventListener('load', function () { setTimeout(function () {
+  var W = {{ width }}, H = {{ height }}, TAKE_TOP = {{ take_top }}, MIN_FONT = {{ min_font }}, MAX_STEPS = {{ max_steps }};
+  var out = [], seen = {}, suffix = '';
   function label(el) {
     var text = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 28);
     return '<' + el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : '') + '>' + (text ? ' "' + text + '"' : '');
@@ -17,16 +17,23 @@
     // What the drawing clips is not drawn.
     return getComputedStyle(svg).overflowY === 'visible' ? lowest : Math.min(lowest, svg.getBoundingClientRect().bottom);
   }
-  function add(n, code, message) { out.push({ slide: n, code: code, message: message }); }
+  // A problem that stays over several steps is reported once, at the first one.
+  function add(n, code, message) {
+    var key = n + code + message;
+    if (seen[key]) return;
+    seen[key] = true;
+    out.push({ slide: n, code: code, message: message + suffix });
+  }
+{% include "show_step.js.j2" %}
+
   var INLINE = { B: 1, I: 1, EM: 1, STRONG: 1, SPAN: 1, CODE: 1, BR: 1 };
-  document.querySelectorAll('.frame').forEach(function (frame, i) {
-    var slide = frame.querySelector(':scope > .slide');
-    if (!slide) return;
-    var n = i + 1, base = slide.getBoundingClientRect(), framed = !!slide.querySelector('.take');
+  function check(slide, n) {
+    var base = slide.getBoundingClientRect(), framed = !!slide.querySelector('.take');
     var leaves = [], boxes = [];
     slide.querySelectorAll('*').forEach(function (el) {
       if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') return;
       if (el.closest('.pn')) return;
+      if (getComputedStyle(el).visibility === 'hidden') return;
       var r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) return;
       var x0 = r.left - base.left, y0 = r.top - base.top, x1 = r.right - base.left, y1 = r.bottom - base.top;
@@ -64,9 +71,21 @@
       var w = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0), h = Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0);
       if (w > 3 && h > 3) add(n, 'text-overlap', label(p.el) + ' overlaps ' + label(q.el));
     }
+  }
+  document.querySelectorAll('.frame').forEach(function (frame, i) {
+    var slide = frame.querySelector(':scope > .slide');
+    if (!slide) return;
+    var steps = Math.min(Number(slide.dataset.steps) || 0, MAX_STEPS);
+    if (!steps) return check(slide, i + 1);
+    for (var step = 1; step <= steps; step++) {
+      showStep(slide, step);
+      suffix = ' (at step ' + step + ')';
+      check(slide, i + 1);
+    }
+    suffix = '';
   });
   var pre = document.createElement('pre');
   pre.id = 'measure';
   pre.textContent = JSON.stringify(out);
   document.body.appendChild(pre);
-})();
+}, 0); });

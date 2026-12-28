@@ -11,6 +11,7 @@ export interface PlanSlide {
   title: string;
   summary: string;
   points: string[];
+  motion: string[];
 }
 
 export interface Plan {

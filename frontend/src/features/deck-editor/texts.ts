@@ -19,6 +19,10 @@ export const EDITOR_TEXTS = {
   slideLabel: (n: number): string => `Slide ${n}`,
   stageLabel: "Trình chỉnh sửa slide",
   stageHint: "Di chuột để xem từng khối. Bấm vào chữ hoặc ô bảng để sửa nội dung, bấm vào khối khác để chọn.",
+  motion: {
+    label: "Chuyển động của slide", previous: "Bước trước", next: "Bước tiếp theo", play: "Phát từ đầu",
+    status: (step: number, steps: number): string => `Bước ${step}/${steps}`,
+  },
   bar: {
     undo: "Hoàn tác", redo: "Làm lại", delete: "Xóa khối", duplicate: "Nhân đôi khối",
     askAi: "Sửa bằng AI", table: "Bảng",

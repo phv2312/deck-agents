@@ -4,6 +4,7 @@ import { useRef } from "react";
 
 import { SelectionOverlay } from "@/features/deck-editor/components/SelectionOverlay";
 import { SlideFrame } from "@/features/deck-editor/components/SlideFrame";
+import { StepBar } from "@/features/deck-editor/components/StepBar";
 import { SLIDE_HEIGHT, SLIDE_WIDTH } from "@/features/deck-editor/constants";
 import type { DeckEditorState } from "@/features/deck-editor/hooks/useDeckEditor";
 import { EDITOR_TEXTS } from "@/features/deck-editor/texts";
@@ -11,6 +12,13 @@ import { useElementWidth } from "@/shared/hooks";
 
 interface SlideStageProps {
   editor: DeckEditorState;
+}
+
+/** What shows under the slide: the controls of an animated slide, or how to edit. */
+function StageFoot({ editor }: SlideStageProps): React.JSX.Element | null {
+  if (editor.motion.steps > 0) return <StepBar motion={editor.motion} />;
+  if (editor.locked) return null;
+  return <Typography variant="caption" color="text.secondary">{EDITOR_TEXTS.stageHint}</Typography>;
 }
 
 /** The slide as the backend renders it, with the frame of the selection on top. */
@@ -35,7 +43,7 @@ export function SlideStage({ editor }: SlideStageProps): React.JSX.Element {
         {hoverBox && <SelectionOverlay hover box={hoverBox} scale={scale} />}
         {box && <SelectionOverlay box={box} scale={scale} />}
       </Box>
-      {!locked && <Typography variant="caption" color="text.secondary">{EDITOR_TEXTS.stageHint}</Typography>}
+      <StageFoot editor={editor} />
     </div>
   );
 }

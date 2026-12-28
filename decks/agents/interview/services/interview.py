@@ -8,6 +8,7 @@ from decks.agents.exceptions import (
 from decks.models.plan import Plan, PlannedSlideInput, PlannedSlidePatch
 from decks.models.theme import ThemeName
 from decks.repos import PlanRepository
+from decks.repos.exceptions import SlideNotFoundError
 
 
 class InterviewService:
@@ -36,6 +37,14 @@ class InterviewService:
 
     async def update_slide(self, slide_id: str, patch: PlannedSlidePatch) -> Plan:
         return await self._plan.update_slide(slide_id, patch)
+
+    async def set_motion(self, slide_id: str, steps: list[str]) -> Plan:
+        """Change only the animation steps of a slide. No steps make it static."""
+        slide = (await self._plan.get()).slide(slide_id)
+        if slide is None:
+            raise SlideNotFoundError(slide_id)
+        content = slide.content.model_copy(update={"motion": steps})
+        return await self._plan.update_slide(slide_id, PlannedSlidePatch(content=content))
 
     async def remove_slide(self, slide_id: str) -> Plan:
         return await self._plan.remove_slide(slide_id)

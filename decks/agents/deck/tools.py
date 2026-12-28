@@ -28,6 +28,16 @@ async def add_plan_slides(
     return f"added to the plan: {', '.join(ids)}"
 
 
+async def set_motion(ctx: RunContext[ProjectContext], slide_id: str, steps: list[str]) -> str:
+    """Set the animation steps of a slide: 2 to 5 visible changes, or none to make it static.
+
+    It draws nothing. Delegate a writer for the slide after it.
+    """
+    plan = await InterviewService.from_context(ctx.deps).set_motion(slide_id, steps)
+    await ctx.emit(PlanChanged.of(plan))
+    return f"changed the steps of {slide_id}; the slide must be written again"
+
+
 async def set_theme(ctx: RunContext[ProjectContext], theme: ThemeName) -> str:
     """Change the theme of the deck and check every slide in it."""
     async with ctx.deps.repos.deck.lock:
@@ -51,4 +61,4 @@ async def status(ctx: RunContext[ProjectContext], slide_id: str | None = None) -
     return StatusReport(check=check, html=html).model_dump_json()
 
 
-DECK_TOOLS = (add_plan_slides, set_theme, status)
+DECK_TOOLS = (add_plan_slides, set_motion, set_theme, status)

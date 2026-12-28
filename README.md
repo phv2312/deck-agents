@@ -19,6 +19,8 @@ the slides appear. It is built with [Pydantic AI](https://ai.pydantic.dev) and i
 4. Each writer writes the HTML of one slide, with its own layout and diagrams. Headless Chrome checks
    the layout, and a reviewer agent looks at a picture of the slide.
 
+A slide about a process can be animated: you play it step by step in the editor.
+
 You can then edit the deck in the browser: change a slide by hand or with an instruction in plain
 words, and add, copy, move or remove slides. You can also upload pictures, set rules for all slides,
 and give each project a token budget. The app has no export to PPTX or PDF.

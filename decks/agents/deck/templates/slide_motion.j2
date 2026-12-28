@@ -1,0 +1,29 @@
+This slide is animated. The presenter plays it step by step. The {{ brief.motion | length }} steps:
+{% for step in brief.motion %}
+{{ loop.index }}. {{ step }}
+{% endfor %}
+
+Rules of an animated slide. They replace the ban on changes over time, not the other rules:
+- The root is `<section class="slide" data-steps="{{ brief.motion | length }}">`.
+- Each step is {{ step_seconds }}s: step k starts at second {{ step_seconds }}*(k-1). Its motion lasts at most {{ step_seconds - 1 }}s and ends
+  inside the step. Begin step 1 at 0.1s or later, so that the slide before step 1 is the base state.
+- Animate with SVG `<animate>`, `<animateTransform>`, `<animateMotion>` and `<set>` with
+  `fill="freeze"` on every one, `attributeName` and `dur`. No script, no CSS animation, no repeatCount, no begin on an event.
+- Never animate a color: a browser ignores `var()` in an animation. To change a color, draw a second
+  shape on top with `fill="var(--token)"` and `opacity="0"`, and animate its opacity.
+- The base attributes are the state before step 1. A shape that appears later has `opacity="0"`.
+- What moves or changes is an SVG shape. Text stays in HTML boxes over the SVG, with enough contrast
+  on the shape under it. A text that must not show before step k has `data-step="k"`, a table row
+  too. The answer of the slide never shows before the step that gives it.
+- Each step changes something that the audience can see. One thing moves at a time.
+- Keep every moving shape inside the body, at every moment. The last step must be a complete slide.
+- Fill the body from the first step: do not leave one side empty until the end.
+
+Pattern of one step change:
+<circle cx="200" cy="300" r="10" fill="var(--primary)">
+  <animate attributeName="cx" from="200" to="420" begin="3s" dur="1.5s" fill="freeze"/>
+</circle>
+<rect x="400" y="280" width="90" height="40" fill="var(--accent)" opacity="0">
+  <animate attributeName="opacity" from="0" to="1" begin="6s" dur="0.4s" fill="freeze"/>
+</rect>
+<div class="abs" data-step="3" style="left:480px;top:410px;width:120px">429 · từ chối</div>

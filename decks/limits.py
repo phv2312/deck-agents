@@ -36,6 +36,8 @@ WRITER_SECONDS = Cap(1800.0, "a writer waits for the writers before it")
 FOREGROUND_SECONDS = Cap(0.5, "the user can talk while the writers work")
 
 
+MOTION_STEPS = Cap(5, "a longer process is two slides")
+
 # Projects and their content
 TOKEN_BUDGET = Cap(512_000, "enough for several decks; the user can raise it")
 MAX_TOKEN_BUDGET = Cap(1_000_000_000, "a typing error must not remove the budget")

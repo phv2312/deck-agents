@@ -13,6 +13,7 @@ from decks.models.slides import Deck, Slide
 from decks.repos import Repos
 from decks.slides.exceptions import ChromeFailedError, SlideParseError
 from decks.slides.models import Issue, SlideHtml
+from decks.slides.motion import SlideMotion
 
 logger = structlog.get_logger()
 
@@ -76,11 +77,16 @@ class SlideWriting:
     async def _check(
         self, ctx: RunContext[ProjectContext], slide: SlideHtml, brief: SlideBrief
     ) -> list[Issue]:
-        """The layout first, then the reviewer when the layout has no error."""
+        """The animation, then the layout, then the reviewer when both have no error."""
         repos = ctx.deps.repos
+        # The cheap check of the text comes first: a bad animation needs no browser.
+        motion = SlideMotion.of(slide).issues(len(brief.motion))
+        # The last try is saved anyway, so it still gets the other checks.
+        if motion and ctx.retry < ctx.max_retries:
+            return motion
         try:
-            issues = (await ctx.deps.checker.measure([slide], brief.theme))[0]
-            if issues or self._reviewer is None:
+            issues = motion + (await ctx.deps.checker.measure([slide], brief.theme))[0]
+            if len(issues) > len(motion) or self._reviewer is None:
                 return issues
             meter = UsageMeter()  # a writer ends after its turn, so it stores its own tokens
             review = await self._reviewer.review(
@@ -93,7 +99,7 @@ class SlideWriting:
             await repos.usage.record(meter.total)
         except ChromeFailedError as error:
             logger.warning("slide_unchecked", error=str(error))
-            return []
+            return motion
         found = review.findings if review else []
         return issues + [
             Issue(code="visual", message=f"{f.where}: {f.problem}. Fix: {f.fix}") for f in found
