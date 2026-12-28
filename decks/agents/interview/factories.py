@@ -1,5 +1,6 @@
 from pydantic_ai import Agent, FunctionToolset, RunContext, ToolOutput
 from pydantic_ai.models import Model
+from pydantic_ai_harness import ToolBudgets
 
 from decks.agents.capabilities import TURN_CAPABILITIES
 from decks.agents.context import ProjectContext
@@ -7,6 +8,7 @@ from decks.agents.interview.models import PlanView
 from decks.agents.interview.prompts import InterviewPrompts
 from decks.agents.interview.tools import INTERVIEW_TOOLS, ask_user_question
 from decks.agents.models import Question
+from decks.agents.research.tools import ResearchTool, research_file
 from decks.agents.upload.prompts import UploadPrompts
 
 INTERRUPTED_CALLS = (
@@ -14,7 +16,9 @@ INTERRUPTED_CALLS = (
 )
 
 
-def build_interview_agent(model: Model) -> Agent[ProjectContext, str | Question]:
+def build_interview_agent(
+    model: Model, research: ResearchTool | None
+) -> Agent[ProjectContext, str | Question]:
     prompts = InterviewPrompts()
 
     async def instructions(ctx: RunContext[ProjectContext]) -> str:
@@ -22,15 +26,21 @@ def build_interview_agent(model: Model) -> Agent[ProjectContext, str | Question]
         plan = await repos.plan.get()
         state = PlanView.of(plan).model_dump_json(indent=2)
         uploads = UploadPrompts().listing(await repos.assets.uploads())
-        return prompts.interview(state=state, uploads=uploads)
+        return prompts.interview(state=state, uploads=uploads, can_research=research is not None)
 
-    return Agent(
+    tools = [*INTERVIEW_TOOLS, *([research.research] if research else [])]
+    agent = Agent(
         model,
         name="interview",
         deps_type=ProjectContext,
         instructions=[instructions, INTERRUPTED_CALLS],
         output_type=[str, ToolOutput(ask_user_question, name="ask_user_question", strict=True)],
         # One at a time: two edits of the plan at once would lose one change.
-        toolsets=[FunctionToolset(INTERVIEW_TOOLS, sequential=True, strict=True)],
-        capabilities=TURN_CAPABILITIES,
+        toolsets=[FunctionToolset(tools, sequential=True, strict=True)],
+        capabilities=[*TURN_CAPABILITIES, ToolBudgets(per_tool={"research": 1})],
     )
+
+    # It holds text of web pages, so it has no authority over the agent.
+    agent.state(authority="none")(research_file)
+
+    return agent

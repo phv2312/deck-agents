@@ -23,6 +23,7 @@ async def add_plan_slides(
 ) -> str:
     """Add slides to the plan after `after_id`, or at the end. Delegate a writer for each one."""
     service = InterviewService.from_context(ctx.deps)
+    await service.require_backed(slides)
     ids, plan = await service.add_slides(slides, after_id=after_id, added=True)
     await ctx.emit(PlanChanged.of(plan))
     return f"added to the plan: {', '.join(ids)}"

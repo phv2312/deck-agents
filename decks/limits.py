@@ -38,6 +38,16 @@ FOREGROUND_SECONDS = Cap(0.5, "the user can talk while the writers work")
 
 MOTION_STEPS = Cap(5, "a longer process is two slides")
 
+# Research of a topic
+RESEARCH_TURNS = Cap(30, "a few searches and about ten pages")
+RESEARCH_SECONDS = Cap(600.0, "the user waits for the research in the chat")
+RESEARCH_WRAP_UP_SECONDS = Cap(60.0, "time to write the result")
+RESEARCH_PAGE_CHARS = Cap(40_000, "the method of a paper is far down its page")
+RESEARCH_CHARS = Cap(45_000, "the research file goes into the interview")
+RESEARCH_RETRIES = Cap(5, "the model may correct a tool call")
+RESEARCH_PAGE_BYTES = Cap(5 * 1024 * 1024, "a text page is far smaller")
+RESEARCH_PAGE_SECONDS = Cap(30, "a page that loads longer is skipped")
+
 # Projects and their content
 TOKEN_BUDGET = Cap(512_000, "enough for several decks; the user can raise it")
 MAX_TOKEN_BUDGET = Cap(1_000_000_000, "a typing error must not remove the budget")
@@ -51,6 +61,7 @@ DIRECTIVES = Cap(20, "standing directives go to every writer call")
 DIRECTIVE_CHARS = Cap(300, "a directive is one rule, not a document")
 
 # Requests of the HTTP API
+STREAM_PING_SECONDS = Cap(15.0, "a proxy closes a stream that is silent for long")
 PAGE_SIZE = Cap(100, "a list response stays small")
 PROJECT_NAME_CHARS = Cap(120, "a name fits in the header")
 MESSAGE_CHARS = Cap(8_000, "a chat message or an answer goes into prompts")

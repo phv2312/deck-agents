@@ -1,12 +1,14 @@
+import asyncio
 from collections.abc import AsyncIterator
 from typing import Annotated, Self
 
+import anyio
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from decks.agents.models import StreamEvent
 from decks.api.chat.models import ChatMessage, ChatTranscript, Role, ToolCall, ToolStatus
 from decks.api.payloads import QuestionResponse
-from decks.limits import MESSAGE_CHARS
+from decks.limits import MESSAGE_CHARS, STREAM_PING_SECONDS
 
 
 class ChatMessageCreate(BaseModel):
@@ -77,12 +79,32 @@ class ChatHistoryResponse(BaseModel):
 
 
 class ServerSentEvents:
-    def __init__(self, events: AsyncIterator[StreamEvent]) -> None:
+    def __init__(
+        self, events: AsyncIterator[StreamEvent], *, ping_seconds: float = STREAM_PING_SECONDS.value
+    ) -> None:
         self._events = events
+        self._ping_seconds = ping_seconds
 
     def __aiter__(self) -> AsyncIterator[str]:
         return self._encode()
 
     async def _encode(self) -> AsyncIterator[str]:
-        async for event in self._events:
-            yield f"event: {event.type}\ndata: {event.model_dump_json()}\n\n"
+        events = aiter(self._events)
+        # The wait for the next event goes on over the pings: to cancel it would end the turn.
+        waiting: asyncio.Future[StreamEvent | None] | None = None
+        try:
+            while True:
+                waiting = waiting or asyncio.ensure_future(anext(events, None))
+                done, _ = await asyncio.wait([waiting], timeout=self._ping_seconds)
+                if not done:
+                    yield ": ping\n\n"
+                    continue
+                event, waiting = waiting.result(), None
+                if event is None:
+                    return
+                yield f"event: {event.type}\ndata: {event.model_dump_json()}\n\n"
+        finally:
+            if waiting is not None:
+                waiting.cancel()
+                with anyio.CancelScope(shield=True):
+                    await asyncio.wait([waiting])

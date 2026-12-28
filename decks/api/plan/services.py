@@ -21,7 +21,7 @@ class PlanService:
         phase = await self._tasks.phase(repos)
         if phase not in INTERVIEW_PHASES:
             raise PlanLockedError(project_id, phase)
-        await InterviewService(repos.plan).approve()
+        await InterviewService(repos.plan, repos.research).approve()
         return await self._snapshot(repos)
 
     async def _snapshot(self, repos: Repos) -> PlanSnapshot:

@@ -9,6 +9,7 @@ from typing import Self, assert_never
 from openai import AsyncAzureOpenAI
 from pydantic_ai import Agent
 from pydantic_ai.models import Model
+from pydantic_ai.native_tools import WebSearchTool
 from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 from pydantic_ai_harness.sub_agents import DelegationTasks
 
@@ -27,6 +28,8 @@ from decks.agents.element.services import ElementAiEditor
 from decks.agents.interview.factories import build_interview_agent
 from decks.agents.llm import AgentModels
 from decks.agents.models import Question
+from decks.agents.research.factories import build_research_agent
+from decks.agents.research.tools import ResearchTool
 from decks.agents.runner import ProjectRunner
 from decks.agents.upload.factories import build_describe_agent
 from decks.agents.upload.services import ImageDescriber
@@ -138,7 +141,14 @@ class Container:
 
     @cached_property
     def interview_agent(self) -> Agent[ProjectContext, str | Question]:
-        return build_interview_agent(self.model)
+        return build_interview_agent(self.model, self.research)
+
+    @cached_property
+    def research(self) -> ResearchTool | None:
+        """``None`` for a model without web search, such as Azure with chat completions."""
+        if WebSearchTool not in self.model.profile.get("supported_native_tools", frozenset()):
+            return None
+        return ResearchTool(build_research_agent(self.model))
 
     @cached_property
     def deck_agent(self) -> Agent[ProjectContext, str]:

@@ -42,6 +42,18 @@ class PlanIncompleteError(PlanError):
 
 
 @dataclass
+class ResearchFailedError(AgentsError):
+    TEMPLATE = "the research did not finish ({reason}); tell the user, and do not try again now"
+    reason: str
+
+
+@dataclass
+class UnbackedNumbersError(PlanError):
+    TEMPLATE = "these numbers are not in the research file that the slide cites: {numbers}"
+    numbers: str
+
+
+@dataclass
 class DeckError(AgentsError):
     pass
 

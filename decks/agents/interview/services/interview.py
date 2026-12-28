@@ -4,20 +4,45 @@ from decks.agents.context import ProjectContext
 from decks.agents.exceptions import (
     PlanIncompleteError,
     PlanMetaMissingError,
+    UnbackedNumbersError,
 )
 from decks.models.plan import Plan, PlannedSlideInput, PlannedSlidePatch
 from decks.models.theme import ThemeName
-from decks.repos import PlanRepository
+from decks.repos import PlanRepository, ResearchRepository
 from decks.repos.exceptions import SlideNotFoundError
 
 
 class InterviewService:
-    def __init__(self, plan: PlanRepository) -> None:
+    def __init__(self, plan: PlanRepository, research: ResearchRepository) -> None:
         self._plan = plan
+        self._research = research
 
     @classmethod
     def from_context(cls, ctx: ProjectContext) -> Self:
-        return cls(ctx.repos.plan)
+        return cls(ctx.repos.plan, ctx.repos.research)
+
+    async def require_backed(self, slides: list[PlannedSlideInput]) -> None:
+        """Check the numbers that an agent puts on slides. The user can write any number."""
+        notes = await self._research.find()
+        if notes is None:
+            return
+        self._reject({slide.title: notes.unbacked_numbers(slide) for slide in slides})
+
+    async def require_backed_patch(self, slide_id: str, patch: PlannedSlidePatch) -> None:
+        """Check only the numbers that the change adds: the slide can hold ones of the user."""
+        notes = await self._research.find()
+        slide = (await self._plan.get()).slide(slide_id)
+        if notes is None or slide is None:
+            return  # a change of an unknown slide reports it itself
+        changed = slide.patched(patch)
+        before = set(notes.unbacked_numbers(slide.as_input()))
+        added = [n for n in notes.unbacked_numbers(changed.as_input()) if n not in before]
+        self._reject({changed.title: added})
+
+    def _reject(self, unbacked: dict[str, list[str]]) -> None:
+        listed = "; ".join(f"'{title}': {', '.join(n)}" for title, n in unbacked.items() if n)
+        if listed:
+            raise UnbackedNumbersError(listed)
 
     async def set_meta(self, *, audience: str | None, theme: ThemeName | None) -> Plan:
         given = {"audience": audience, "theme": theme}
@@ -44,7 +69,9 @@ class InterviewService:
         if slide is None:
             raise SlideNotFoundError(slide_id)
         content = slide.content.model_copy(update={"motion": steps})
-        return await self._plan.update_slide(slide_id, PlannedSlidePatch(content=content))
+        patch = PlannedSlidePatch(content=content)
+        await self.require_backed_patch(slide_id, patch)
+        return await self._plan.update_slide(slide_id, patch)
 
     async def remove_slide(self, slide_id: str) -> Plan:
         return await self._plan.remove_slide(slide_id)

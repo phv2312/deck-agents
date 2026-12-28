@@ -97,6 +97,9 @@ class PlannedSlide(BaseModel):
         """The uploaded picture of the slide, or ``None``."""
         return ImageRef.of_path(self.content.image) if self.content.image else None
 
+    def as_input(self) -> "PlannedSlideInput":
+        return PlannedSlideInput(purpose=self.purpose, title=self.title, content=self.content)
+
     def patched(self, patch: PlannedSlidePatch) -> Self:
         changes = patch.model_dump(exclude_none=True, exclude={"content"})
         if patch.content is not None:

@@ -11,7 +11,7 @@ dependencies = [
     "pillow>=13.0.0",
     "pydantic>=2.14.3",
     "pydantic-ai-harness==1.0.0",
-    "pydantic-ai-slim[claude-agent,openai]==2.84.0",
+    "pydantic-ai-slim[claude-agent,openai,web-fetch]==2.84.0",
     "pydantic-settings>=2.16.3",
     "python-multipart>=0.0.34",
     "structlog>=26.1.0",
@@ -93,6 +93,7 @@ source_modules = [
     "decks.agents.models",
     "decks.agents.deck.models",
     "decks.agents.interview.models",
+    "decks.agents.research.models",
     "decks.agents.exceptions",
     "decks.repos.exceptions",
 ]
@@ -117,6 +118,7 @@ forbidden_modules = [
     "decks.agents.deck",
     "decks.agents.interview",
     "decks.agents.element",
+    "decks.agents.research",
 ]
 
 [[tool.importlinter.contracts]]

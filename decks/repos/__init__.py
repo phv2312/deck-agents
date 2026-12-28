@@ -16,6 +16,7 @@ from decks.repos.exceptions import ProjectNotFoundError
 from decks.repos.memory import MemoryRepository
 from decks.repos.plan import PlanRepository
 from decks.repos.project import ProjectRepository
+from decks.repos.research import ResearchRepository
 from decks.repos.usage import UsageRepository
 from decks.storages.interface import FileStorage
 
@@ -24,6 +25,7 @@ PLAN_FILE = "plan.json"
 DECK_FILE = "deck.json"
 USAGE_FILE = "usage.json"
 MEMORY_FILE = "memory.json"
+RESEARCH_FILE = "research.md"
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,7 @@ class Repos:
     assets: AssetRepository
     usage: UsageRepository
     memory: MemoryRepository
+    research: ResearchRepository
 
 
 class ProjectRepositories:
@@ -76,6 +79,7 @@ class ProjectRepositories:
                 self._usage_locks[project_id],
             ),
             memory=MemoryRepository(ModelRepository(ProjectMemory, storage, MEMORY_FILE)),
+            research=ResearchRepository(storage, RESEARCH_FILE),
         )
 
     async def create(self, project_id: str, name: str) -> Repos:
@@ -115,4 +119,5 @@ __all__ = [
     "ProjectRepositories",
     "ProjectRepository",
     "Repos",
+    "ResearchRepository",
 ]

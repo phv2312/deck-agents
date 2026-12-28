@@ -6,13 +6,13 @@ from pydantic_ai_harness.detect_loops import DetectLoops
 from pydantic_ai_harness.sub_agents import SubAgent, SubAgents, TaskControl
 
 from decks import limits
-from decks.agents.capabilities import ANSWER_CAPABILITIES, TURN_CAPABILITIES
+from decks.agents.capabilities import ANSWER_CAPABILITIES, TURN_CAPABILITIES, ProjectBudget
 from decks.agents.context import ProjectContext
-from decks.agents.deck.capabilities import ProjectBudget
 from decks.agents.deck.models import Review
 from decks.agents.deck.prompts import DeckPrompts
 from decks.agents.deck.services.writing import SlideWriting
 from decks.agents.deck.tools import DECK_TOOLS
+from decks.agents.research.tools import research_file
 from decks.agents.upload.prompts import UploadPrompts
 
 WRITER_NAME = "slide-writer"
@@ -88,6 +88,8 @@ def build_deck_agent(
             s.id: f"{s.title} ({'written' if deck and deck.slide(s.id) else 'not written'})"
             for s in plan.slides
         }
+
+    agent.state(authority="none")(research_file)
 
     return agent
 
