@@ -1,22 +1,49 @@
-# Slide Deck Generator
+# Deck Agents
 
-[![pre-commit](https://github.com/phv2312/fixed-deck-generator/actions/workflows/pre-commit.yml/badge.svg)](https://github.com/phv2312/fixed-deck-generator/actions/workflows/pre-commit.yml)
-[![pytest](https://github.com/phv2312/fixed-deck-generator/actions/workflows/pytest.yml/badge.svg)](https://github.com/phv2312/fixed-deck-generator/actions/workflows/pytest.yml)
+[![pre-commit](https://github.com/phv2312/deck-agents/actions/workflows/pre-commit.yml/badge.svg)](https://github.com/phv2312/deck-agents/actions/workflows/pre-commit.yml)
+[![pytest](https://github.com/phv2312/deck-agents/actions/workflows/pytest.yml/badge.svg)](https://github.com/phv2312/deck-agents/actions/workflows/pytest.yml)
 
 
 ![Demo: create a deck, answer the interview, approve the plan, and watch the slides appear](docs/images/demo.gif)
 
-Slide Decks makes a slide deck from a chat. An LLM interview agent asks questions and writes a plan. Slide writer agents then write the HTML of each slide, with its own layout and diagrams. Rules and headless Chrome check each slide, and a reviewer judges it. You can then edit a slide in the browser, by hand or with an instruction in plain words.
+Deck Agents makes a slide deck from a chat. You tell it your idea, approve a plan, and watch
+the slides appear. It is built with [Pydantic AI](https://ai.pydantic.dev) and its
+[Harness](https://github.com/pydantic/pydantic-ai-harness). The browser app is in Vietnamese.
+
+## How it works
+
+1. An interview agent asks questions and writes a plan.
+2. You approve the plan. No deck is built without your approval.
+3. A deck agent starts one writer for each slide. The writers work in the background, so you can keep
+   chatting, add a request to a slide that is in work, or stop the writers.
+4. Each writer writes the HTML of one slide, with its own layout and diagrams. Headless Chrome checks
+   the layout, and a reviewer agent looks at a picture of the slide.
+
+You can then edit the deck in the browser: change a slide by hand or with an instruction in plain
+words, and add, copy, move or remove slides. You can also upload pictures, set rules for all slides,
+and give each project a token budget. The app has no export to PPTX or PDF.
 
 ## Quick start
 
+You need Python 3.12 or later, [uv](https://docs.astral.sh/uv/), Node.js 20.19+, 22.13+ or 24+ with
+npm, and Chrome or Chromium.
+
 ```bash
+git clone https://github.com/phv2312/deck-agents.git
+cd deck-agents
 uv sync
-cp .env.example .env   # fill in CLAUDE_CODE_OAUTH_TOKEN, or the Azure OpenAI values
+cp .env.example .env
 ```
 
-The agents run on a Claude subscription by default (`claude setup-token` gives the token). To use
-Azure OpenAI, set `DECKS_AGENT_BACKEND=openai`.
+In `.env`, choose what runs the agents:
+
+- **Claude (default).** Install [Claude Code](https://docs.claude.com/en/docs/claude-code/overview),
+  run `claude setup-token`, and set `CLAUDE_CODE_OAUTH_TOKEN` to the token. To use the login of the
+  Claude CLI on this machine instead, remove the line. Do not leave the placeholder `<your-token>`:
+  the app sends it as a real token. The runs count against your subscription.
+- **Azure OpenAI.** Set `DECKS_AGENT_BACKEND=openai` and the `AZURE_OPENAI_*` values.
+
+When the app cannot find Chrome, set `CHROME_PATH` in your shell. The app does not read it from `.env`.
 
 ## Run the app
 
@@ -30,13 +57,13 @@ cd frontend && npm install && npm run dev            # app on http://localhost:5
 The dev server sends `/api` to the API. See [frontend/README.md](frontend/README.md) for the
 frontend commands.
 
-## Generate a deck from a plan
+Run one API worker: the locks and the slide writers are in the memory of one process. A restart stops
+the writers that are in work. The saved slides stay. The decks are stored in `projects/`.
 
-Chrome or Chromium must be installed. Set `CHROME_PATH` when the app cannot find it. The script
-uses the real model:
+## List the limits
 
 ```bash
-uv run python -m scripts.run_deck path/to/plan.json
+uv run python -m decks.audit   # each limit and its reason
 ```
 
 ## Documentation
@@ -51,20 +78,31 @@ uv run python -m scripts.run_deck path/to/plan.json
 ## Contributing
 
 1. Read [CLAUDE.md](CLAUDE.md) and the rule file for your task in [docs/rules/](docs/rules/).
-2. Make your change. Do not add tests: see
+2. Make your change. Do not add a test unless it is asked for: see
    [docs/rules/common/testing.md](docs/rules/common/testing.md).
 3. Update the matching document in `docs/`.
-4. Run all checks. All of them must pass. GitHub Actions runs the same checks (`pre-commit` and
-   `pytest`) on every push to `main` and every pull request to `main`:
+4. Run all checks. All of them must pass. On every push and pull request to `main`, GitHub Actions
+   runs `pre-commit` (ruff and ty) and `pytest`. It does not run `lint-imports` or the frontend checks,
+   so run them yourself:
 
    ```bash
    uv run ruff check
    uv run ruff format --check
    uv run ty check
+   uv run lint-imports
    uv run pytest
    ```
 
    `uv run pytest` runs the smoke tests. `uv run pytest -m live` calls the real Claude.
 
-5. Commit with a Conventional Commits subject and a GPG signature. See
+   When you change `frontend/`, run these checks too:
+
+   ```bash
+   cd frontend
+   npm run typecheck
+   npm run lint
+   npm run build
+   ```
+
+5. Commit with a Conventional Commits subject, without tool attribution. See
    [docs/rules/common/git-commit.md](docs/rules/common/git-commit.md).
