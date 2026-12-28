@@ -14,7 +14,15 @@ from pydantic_ai.messages import (
     TextPartDelta,
 )
 
-from decks.agents.models import PlanUpdated, StreamEvent, Token, ToolFinished, ToolStarted
+from decks.agents.models import (
+    PlanUpdated,
+    ProgressAction,
+    StreamEvent,
+    Token,
+    ToolFinished,
+    ToolProgress,
+    ToolStarted,
+)
 from decks.models.plan import Plan
 
 
@@ -27,6 +35,14 @@ class PlanChanged(CustomEvent):
     @classmethod
     def of(cls, plan: Plan) -> Self:
         return cls(update=PlanUpdated.of(plan))
+
+
+@dataclass(kw_only=True)
+class ToolProgressed(CustomEvent):
+    """A running tool does one more step."""
+
+    action: ProgressAction
+    detail: str
 
 
 class ClientEvents:
@@ -46,5 +62,7 @@ class ClientEvents:
                 return ToolFinished(name=part.tool_name or "")
             case PlanChanged(update=update):
                 return update
+            case ToolProgressed(action=action, detail=detail, tool_name=str(name)):
+                return ToolProgress(name=name, action=action, detail=detail)
             case _:
                 return None

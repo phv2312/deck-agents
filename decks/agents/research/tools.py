@@ -1,8 +1,12 @@
+from collections.abc import AsyncIterable
+
 from pydantic_ai import Agent, BinaryContent, ModelRetry, RunContext, ToolFailed, UsageLimits
 from pydantic_ai.common_tools.web_fetch import WebFetchLocalTool, WebFetchResult
+from pydantic_ai.messages import AgentStreamEvent
 
 from decks import limits
 from decks.agents.context import ProjectContext
+from decks.agents.research.events import ResearchEvents
 from decks.agents.research.models import Research
 from decks.agents.research.services import ResearchService
 
@@ -47,10 +51,19 @@ class ResearchTool:
             topic: The topic, with the links and the wishes of the user, in the user's language.
         """
 
+        # The research is a run of its own: its events reach the client only through this run.
+        async def forward(
+            _: RunContext[ProjectContext], events: AsyncIterable[AgentStreamEvent]
+        ) -> None:
+            async for event in events:
+                if (progress := ResearchEvents.progress_of(event)) is not None:
+                    await ctx.emit(progress)
+
         async def run(task: str) -> Research:
             result = await self._agent.run(
                 task,
                 deps=ctx.deps,
+                event_stream_handler=forward,
                 usage_limits=UsageLimits(request_limit=limits.RESEARCH_TURNS.value),
                 timeout=limits.RESEARCH_SECONDS.value,
             )

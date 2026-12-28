@@ -47,6 +47,7 @@ RESEARCH_CHARS = Cap(45_000, "the research file goes into the interview")
 RESEARCH_RETRIES = Cap(5, "the model may correct a tool call")
 RESEARCH_PAGE_BYTES = Cap(5 * 1024 * 1024, "a text page is far smaller")
 RESEARCH_PAGE_SECONDS = Cap(30, "a page that loads longer is skipped")
+PROGRESS_CHARS = Cap(200, "one line under a tool call in the chat")
 
 # Projects and their content
 TOKEN_BUDGET = Cap(512_000, "enough for several decks; the user can raise it")

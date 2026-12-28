@@ -1,4 +1,4 @@
-import type { StreamEvent, ToolCall } from "@/features/chat/types";
+import type { StreamEvent, ToolCall, ToolProgress } from "@/features/chat/types";
 
 /** What the tab knows about a turn that is running now. History does not have it yet. */
 export interface LiveTurn {
@@ -23,10 +23,10 @@ export const INITIAL_TURN: TurnState = { pending: null, live: null, errorCode: n
 
 const EMPTY_LIVE: LiveTurn = { text: "", tools: [] };
 
-function finishTool(tools: ToolCall[], name: string, ok: boolean): ToolCall[] {
+function updateRunning(tools: ToolCall[], name: string, change: Partial<ToolCall>): ToolCall[] {
   const at = tools.findLastIndex((tool) => tool.name === name && tool.status === "running");
   if (at < 0) return tools;
-  return tools.map((tool, position) => (position === at ? { ...tool, status: ok ? "done" : "error" } : tool));
+  return tools.map((tool, position) => (position === at ? { ...tool, ...change } : tool));
 }
 
 function startTool(tools: ToolCall[], name: string): ToolCall[] {
@@ -41,7 +41,11 @@ function applyEvent(live: LiveTurn, event: StreamEvent): LiveTurn {
     case "tool_started":
       return { ...live, tools: startTool(live.tools, event.name) };
     case "tool_finished":
-      return { ...live, tools: finishTool(live.tools, event.name, event.ok) };
+      return { ...live, tools: updateRunning(live.tools, event.name, { status: event.ok ? "done" : "error" }) };
+    case "tool_progress": {
+      const progress: ToolProgress = { action: event.action, detail: event.detail };
+      return { ...live, tools: updateRunning(live.tools, event.name, { progress }) };
+    }
     default:
       return live;
   }

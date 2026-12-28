@@ -54,7 +54,8 @@ sequenceDiagram
 - A slide of the plan can cite the file: its `content.source` holds a URL of the file. Then each number of the slide must be in the file. The tools of the two agents check this, also for animation steps. A change of a slide is checked only for the numbers that it adds. A change that the user makes is not checked. One digit alone and the time of an animation step are not checked.
 - The check does not prove that the number is correct, or that the file matches its source.
 - The tokens of the research count in the [token budget](#token-budget).
-- The client gets `tool_started` and `tool_finished` for `research`. It gets no progress between them. The stream sends a comment line while it is silent.
+- Between `tool_started` and `tool_finished`, the client gets `tool_progress` events: a web search, a page that the agent reads, or the plan step that starts. The chat shows the newest one. The history does not keep them.
+- The research agent is a run of its own. `ResearchTool` reads its events, `ResearchEvents` selects them, and `ctx.emit` sends them into the turn.
 
 ### Changes outside the chat
 

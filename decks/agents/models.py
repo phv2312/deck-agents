@@ -63,6 +63,18 @@ class ToolFinished(_Event):
     ok: bool = True
 
 
+type ProgressAction = Literal["searching", "reading", "step"]
+
+
+class ToolProgress(_Event):
+    """A running tool call says what it does now. ``detail`` is a query, a URL or a step."""
+
+    type: Literal["tool_progress"] = "tool_progress"
+    name: str
+    action: ProgressAction
+    detail: str
+
+
 class QuestionEvent(_Event):
     """The agent asks the user a question. The turn ends after it."""
 
@@ -130,6 +142,7 @@ type StreamEvent = Annotated[
     RunStarted
     | Token
     | ToolStarted
+    | ToolProgress
     | ToolFinished
     | QuestionEvent
     | PlanUpdated

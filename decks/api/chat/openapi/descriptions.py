@@ -8,7 +8,7 @@ class ChatDocs:
         "Send a chat message",
         "Send one user message and stream the answer as server-sent events. Each event has "
         "`event: <type>` and a JSON `data` line. The types are `run_started`, `status`, `token`, "
-        "`tool_started`, `tool_finished`, `question`, `plan_updated`, "
+        "`tool_started`, `tool_progress`, `tool_finished`, `question`, `plan_updated`, "
         "`usage`, `error` and `done`. The "
         "`usage` event comes at the end of the turn and has the tokens of the project. The last "
         "event is always `done`. A failure during the turn arrives as an `error` event, not as "
