@@ -1,17 +1,12 @@
-import html
 import json
-import re
 
 from decks.limits import MOTION_STEPS
 from decks.models.theme import ThemeName
 from decks.prompting.services import PromptTemplates
 from decks.slides.canvas import CANVAS_H, CANVAS_W, MIN_FONT, STEP_SECONDS, TAKE_TOP
 from decks.slides.chrome import Chrome
-from decks.slides.exceptions import ChromeFailedError
 from decks.slides.models import Issue, SlideHtml
 from decks.slides.pages import TEMPLATES, DeckPages
-
-_RESULT = re.compile(r'<pre id="measure">(.*?)</pre>', re.DOTALL)
 
 
 class LayoutMeasurer:
@@ -42,11 +37,8 @@ class LayoutMeasurer:
         if not slides:
             return []
         page = self._pages.render(slides, theme, title="measure", script=self._script)
-        dom = await self._chrome.dump_dom(page)
-        match = _RESULT.search(dom)
-        if match is None:
-            raise ChromeFailedError(detail="no measurement in the page")
+        measured = await self._chrome.measurement(page)
         found: list[list[Issue]] = [[] for _ in slides]
-        for item in json.loads(html.unescape(match.group(1))):
+        for item in json.loads(measured):
             found[item["slide"] - 1].append(Issue(code=item["code"], message=item["message"]))
         return found

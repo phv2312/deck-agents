@@ -5,17 +5,13 @@ from pathlib import Path
 import pytest
 
 from decks.settings import AgentBackend, Settings
-from decks.slides.chrome import Chrome
 from decks.slides.models import SlideHtml
 from tests.api import chat, running_app, writers_done
 
-pytestmark = [
-    pytest.mark.live,
-    pytest.mark.skipif(Chrome.find() is None, reason="Chrome is not installed"),
-]
+pytestmark = pytest.mark.live
 
 
-async def test_claude_plans_builds_and_edits_a_deck(tmp_path: Path) -> None:
+async def test_claude_plans_builds_and_edits_a_deck(tmp_path: Path, database_url: str) -> None:
     settings = Settings(agent_backend=AgentBackend.CLAUDE, projects_root=tmp_path)
 
     async with running_app(settings) as (app, client):

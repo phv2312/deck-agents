@@ -3,12 +3,12 @@ from typing import Annotated
 from fastapi import Depends
 
 from decks.api.deck.services import DeckService
-from decks.api.deps import ContainerDep
+from decks.api.deps import ContainerDep, RepositoriesDep
 
 
-async def get_deck_service(container: ContainerDep) -> DeckService:
+async def get_deck_service(container: ContainerDep, repositories: RepositoriesDep) -> DeckService:
     return DeckService(
-        container.repositories,
+        repositories,
         element_ai=container.element_ai,
         pages=container.pages,
         tasks=container.writer_tasks,

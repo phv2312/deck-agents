@@ -10,7 +10,7 @@ The deck agent directs the writers. It does not write slides. Each writer is a s
 |---|---|---|
 | User | Asks, approves, adds wishes, stops. | |
 | Deck agent | Starts, steers and stops writers. Adds plan slides, sets the theme, reads the deck. | Write or change slide HTML. |
-| Writer | Writes one slide and saves it into `deck.json`. | Talk to the user. |
+| Writer | Writes one slide and saves it into the deck. | Talk to the user. |
 
 ## Tools
 
@@ -30,7 +30,7 @@ sequenceDiagram
     participant U as User
     participant D as Deck agent
     participant W as Writers
-    participant F as deck.json
+    participant F as Deck
     U->>D: write the deck
     D->>W: delegate_task, one for each slide
     D-->>U: the slides are being written (the turn ends)
@@ -50,12 +50,13 @@ sequenceDiagram
 
 ## Phase
 
-The phase is `generating` while writers run and the deck lacks a plan slide. Then it is `generated` with a deck, else `approved`. No file holds it: `WriterTasks.phase` derives it from the plan, the deck and the running writers.
+The phase is `generating` while writers run and the deck lacks a plan slide. Then it is `generated` with a deck, else `approved`. Nothing stores it: `WriterTasks.phase` derives it from the plan, the deck and the running writers.
 
 ## Stop and restart
 
 - `POST …/run/cancel` stops the writers of one project, all at once. The saved slides stay. On Claude, the call can take about 10 seconds, because Claude Code is slow to close.
-- The writers are in the memory of one process. A restart loses them. The phase needs no repair, because no file holds it.
+- The writers are in the memory of one process. A restart loses them. The phase needs no repair, because nothing stores it.
+- A chat turn that a stop of the server cancels is stored first: the `Container` waits for `ProjectRunner.close` before it closes the database. Start the server with `--timeout-graceful-shutdown`, as the `Dockerfile` does. Without it, the server waits until each open stream ends.
 
 ## What the writers may overwrite
 

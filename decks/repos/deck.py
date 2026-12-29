@@ -1,17 +1,13 @@
 import asyncio
 
-from pydantic import ValidationError
-
 from decks.models.slides import Deck
-from decks.repos.exceptions import ArtifactCorruptError, DeckMissingError
-from decks.storages.exceptions import ObjectNotFoundError
-from decks.storages.interface import FileStorage
+from decks.repos.documents import DocumentRepository
+from decks.repos.exceptions import DeckMissingError
 
 
 class DeckRepository:
-    def __init__(self, storage: FileStorage, key: str, lock: asyncio.Lock | None = None) -> None:
-        self._storage = storage
-        self._key = key
+    def __init__(self, decks: DocumentRepository[Deck], lock: asyncio.Lock | None = None) -> None:
+        self._decks = decks
         # Writers and the editor read the deck before they write it: hold this around both.
         self.lock = lock or asyncio.Lock()
 
@@ -22,14 +18,7 @@ class DeckRepository:
         return deck
 
     async def find(self) -> Deck | None:
-        try:
-            data = await self._storage.read(self._key)
-        except ObjectNotFoundError:
-            return None
-        try:
-            return Deck.model_validate_json(data)
-        except ValidationError as error:
-            raise ArtifactCorruptError(self._key) from error
+        return await self._decks.load()
 
     async def commit(self, deck: Deck) -> int:
         """Save the deck with the next revision number and return that number."""
@@ -38,5 +27,4 @@ class DeckRepository:
         return revision
 
     async def save(self, deck: Deck) -> None:
-        data = deck.model_dump_json(indent=2).encode()
-        await self._storage.write(self._key, data, content_type="application/json")
+        await self._decks.save(deck)

@@ -30,7 +30,7 @@ sequenceDiagram
     C->>A: save, add, delete or move slides
 ```
 
-The approval does not build the deck. The next chat message does. All paths start with `/api/v1`.
+The approval does not build the deck. The next chat message does. All these paths start with `/api/v1`.
 
 ## Layout
 
@@ -58,6 +58,36 @@ A feature has these layers. A layer can import the layers below it, not the laye
 | `models`, `exceptions` | Data and errors of the feature. |
 
 The files at the root of `decks/api/` hold the shared parts: app, routes, errors and middlewares.
+
+## Health
+
+`GET /health` returns 200 when the process runs. It is at the root, not under `/api/v1`. It does not call the storage, a database or a model. Keep it so: a short failure of a dependency must not mark the process as unhealthy.
+
+## Login and ownership
+
+`decks/api/routers.py` puts three dependencies on every `/api/v1` route. They run in this order, before the project lock.
+
+| Dependency | Job | Failure |
+|---|---|---|
+| `get_current_user` | Find the caller. | 401 `NotAuthenticatedError` |
+| `require_allowed_origin` | Check the `Origin` header of a request that changes data, uploads included. | 403 `CrossSiteRequestError` |
+| `require_project_owner` | Check the owner of `project_id`. | 404 `ProjectNotFoundError` |
+
+The services also get repositories that see only the projects of the caller. Thus the project list has only these projects.
+
+`DECKS_AUTH_MODE` selects how the app finds the caller.
+
+| Mode | Caller | Allowed `Origin` |
+|---|---|---|
+| `alb` (default) | The `sub` of the token in `x-amzn-oidc-data`. | `DECKS_AUTH_PUBLIC_ORIGIN`. A request without `Origin` is refused. |
+| `dev` | `X-Dev-User`, else the cookie `decks_dev_user`, else `DECKS_AUTH_DEV_USER`. The owner id is `dev:<name>`. | `cors_origins`, each page of this machine, and no `Origin`. |
+
+- The app does not start in `dev` mode, unless `DECKS_ENVIRONMENT` is `local`. The default is `production`.
+- In `alb` mode the app checks the signature (ES256), `alg`, `signer`, `iss`, `client` and `exp`. It reads the public key from the regional endpoint of the load balancer. A key endpoint that does not answer gives 503 `AuthKeyUnavailableError`.
+- The app has no sign-up, and it does not store or read a password.
+- `/health`, `/docs` and `/openapi.json` need no login.
+- A browser sends the dev cookie also for images and frames. To act as a second user, run this in the console of the browser, then load the page again: `document.cookie = "decks_dev_user=bob; path=/"`.
+- The browser app does not follow a redirect of an API request. A redirect or a 401 means that the session ended, and the app asks the user to sign in again. Logout is not built: it comes with the Cognito setup.
 
 ## One write at a time
 
@@ -87,6 +117,7 @@ A chat turn holds the lock until its stream ends. The writers go on after it. Th
 - Each error response has the same body: `code`, `message` and `details`.
 - A known failure is an `AppError` (`decks/exceptions.py`). The class name is the `code`. `STATUS_CODE` is the HTTP status.
 - An error with a status of 500 or more has a generic message.
+- A database that does not answer gives 503 `DatabaseUnavailableError`.
 - An unexpected exception also gives this body, with status 500. That response has no `X-Request-ID` header and no CORS headers. Thus a browser client cannot read it.
 - In a chat stream, a failure during the turn is an `error` event. Its `message` is the text of an agent or repository error, also for a status of 500 or more: `ModelUnavailableError` sends what the model service or its process said. A `ModelRunError` and an unexpected exception send `InternalServerError` with the generic message, and the log has the detail.
 - A missing project or a running turn gives 404 or 409 before the stream starts.
@@ -170,4 +201,4 @@ Do not remove these.
 
 ## Settings
 
-`Settings` has `title`, `cors_origins`, `json_logs`, `token_budget` (512,000 tokens for each new project), `upload_max_bytes` (10 MB) and `upload_max_count` (20 for each project). Variables use the prefix `DECKS_`. The default of `cors_origins` is the Vite dev server, `http://localhost:5173`.
+`Settings` has `database` (`DECKS_DATABASE_URL`, required), `environment` (`DECKS_ENVIRONMENT`), `auth` (`DECKS_AUTH_*`, see [login and ownership](#login-and-ownership)), `title`, `cors_origins`, `json_logs`, `token_budget` (512,000 tokens for each new project), `upload_max_bytes` (10 MB) and `upload_max_count` (20 for each project). Variables use the prefix `DECKS_`. The default of `cors_origins` is the Vite dev server, `http://localhost:5173`.

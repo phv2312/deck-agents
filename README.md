@@ -24,12 +24,13 @@ the slides appear. It is built with [Pydantic AI](https://ai.pydantic.dev) and i
 ## Quick start
 
 You need Python 3.12 or later, [uv](https://docs.astral.sh/uv/), Node.js 20.19+, 22.13+ or 24+ with
-npm, and Chrome or Chromium.
+npm, and Docker (for PostgreSQL).
 
 ```bash
 git clone --recurse-submodules https://github.com/phv2312/deck-agents.git
 cd deck-agents
 uv sync
+uv run playwright install --only-shell chromium   # the headless Chrome of the app
 cp .env.example .env
 ```
 
@@ -38,9 +39,11 @@ empty, run `git submodule update --init`.
 
 ## Run the app
 
-Start the API and the browser app in two terminals:
+Start PostgreSQL and apply the migrations. Then start the API and the browser app in two terminals:
 
 ```bash
+docker compose up -d --wait postgres
+uv run python -m decks.migrations                    # after each change of the schema
 uv run uvicorn decks.api.main:create_app --factory   # API on http://localhost:8000, Swagger at /docs
 cd frontend && npm install && npm run dev            # app on http://localhost:5173
 ```
@@ -48,8 +51,47 @@ cd frontend && npm install && npm run dev            # app on http://localhost:5
 The dev server sends `/api` to the API. See [frontend/README.md](frontend/README.md) for the
 frontend commands.
 
+The app has no login on a local machine: `.env.example` sets `DECKS_ENVIRONMENT=local` and
+`DECKS_AUTH_MODE=dev`. Add these two lines to an older `.env`, or the API does not start. Each user
+sees only the projects that the user made. See
+[login and ownership](docs/architecture/http-api.md#login-and-ownership).
+
 Run one API worker: the locks and the slide writers are in the memory of one process. A restart stops
-the writers that are in work. The saved slides stay. The decks are stored in `projects/`.
+the writers that are in work. The saved slides stay.
+
+PostgreSQL holds the project data (`DECKS_DATABASE_URL`, required). The uploaded pictures and the
+research files are in `projects/`, or in S3 with `DECKS_STORAGE_BACKEND=s3` (see
+[.env.example](.env.example)). The app does not copy files from one backend to the other. A project
+that an older version saved in `projects/` does not show.
+
+For AWS S3, the role of the app needs `s3:ListBucket` on the bucket, and `s3:GetObject`,
+`s3:PutObject` and `s3:DeleteObject` on its objects. Without `s3:ListBucket`, AWS answers 403, not
+404, for a file that does not exist, and the app then answers 503.
+
+## Run in Docker
+
+The local stack has the API with Chromium, PostgreSQL and SeaweedFS (an S3 API). The `migrate`
+service applies the migrations before the app starts. The app stores the pictures and the research
+files in the SeaweedFS bucket `decks`, under one prefix for each project.
+
+```bash
+docker compose up -d --build --wait   # API on http://localhost:8000
+docker compose down                   # add -v to delete the data
+```
+
+The `app` service reads `.env`. In a container there is no login of the Claude CLI, so set
+`CLAUDE_CODE_OAUTH_TOKEN`. Each port is open on `127.0.0.1` only.
+
+| Service | Address | Local login |
+|---|---|---|
+| `app` | `127.0.0.1:8000` | none (dev mode) |
+| `postgres` | `127.0.0.1:5432`, database `decks` | `decks` / `decks-local` |
+| `seaweedfs` | `http://127.0.0.1:8333`, bucket `decks` | `decks` / `decks-local-secret` |
+
+Headless Chrome runs with its sandbox. For this, the `app` service uses `docker/seccomp-chromium.json`: the
+default seccomp profile of Docker, plus one rule for `clone` and `unshare`. A host that runs the
+image without Compose needs the same option. It also needs a stop timeout of 40 seconds (Docker waits
+10): a chat turn that a stop cancels then stores its text and its tokens.
 
 ## Documentation
 
@@ -78,7 +120,9 @@ the writers that are in work. The saved slides stay. The decks are stored in `pr
    uv run pytest
    ```
 
-   `uv run pytest` runs the smoke tests. `uv run pytest -m live` calls the real Claude.
+   `uv run pytest` runs the smoke tests. `uv run pytest -m live` calls the real Claude. The tests
+   need Docker: they start their own PostgreSQL. With Colima, set
+   `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock`.
 
    When you change `frontend/`, run these checks too:
 

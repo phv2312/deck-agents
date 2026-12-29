@@ -5,28 +5,36 @@ description = "Slide deck generator"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "aiobotocore>=3.11.0",
+    "alembic>=1.20.1",
     "anyio>=4.16",
+    "asyncpg>=0.32.0",
     "fastapi>=0.165.0",
+    "httpx>=0.28.1",
     "jinja2>=3.1.6",
     "pillow>=13.0.0",
+    "playwright>=1.66.1",
     "pydantic>=2.14.3",
     "pydantic-ai-harness==1.0.0",
     "pydantic-ai-slim[claude-agent,openai,web-fetch]==2.84.0",
     "pydantic-settings>=2.16.3",
+    "pyjwt[crypto]>=2.15.1",
     "python-multipart>=0.0.34",
+    "sqlalchemy[asyncio]>=2.1.10",
     "structlog>=26.1.0",
     "uvicorn>=0.54.0",
 ]
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28.1",
     "import-linter>=2.17",
     "pre-commit>=4.0.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.5",
+    "testcontainers[postgres]>=4.16.0",
     "ty>=0.0.104",
+    "types-aiobotocore-s3>=3.10.0",
 ]
 
 [tool.ruff]
@@ -63,6 +71,10 @@ asyncio_default_fixture_loop_scope = "function"
 addopts = ["-m", "not live"]
 markers = ["live: calls a real model; run with -m live"]
 
+[tool.alembic]
+script_location = "decks/migrations"
+prepend_sys_path = ["."]
+
 [tool.importlinter]
 root_package = "decks"
 include_external_packages = true
@@ -75,10 +87,10 @@ ancestors = ["decks"]
 [[tool.importlinter.contracts]]
 name = "HTTP feature layers"
 type = "layers"
-containers = ["decks.api.projects", "decks.api.chat", "decks.api.plan", "decks.api.deck", "decks.api.uploads", "decks.api.usage", "decks.api.runs", "decks.api.memory"]
+containers = ["decks.api.projects", "decks.api.chat", "decks.api.plan", "decks.api.deck", "decks.api.uploads", "decks.api.usage", "decks.api.runs", "decks.api.memory", "decks.api.health"]
 layers = [
     "router",
-    "deps | openapi",
+    "(deps) | openapi",
     "payloads",
     "(services)",
     "(models) | (exceptions)",
@@ -137,10 +149,12 @@ forbidden_modules = ["decks.api", "decks.agents", "decks.repos"]
 name = "Core code does not import the web layer"
 type = "forbidden"
 source_modules = [
+    "decks.auth",
     "decks.exceptions",
     "decks.models",
     "decks.slides",
     "decks.agents",
+    "decks.db",
     "decks.repos",
     "decks.api.projects.services",
     "decks.api.projects.models",
@@ -168,6 +182,8 @@ forbidden_modules = [
     "decks.api.openapi",
     "decks.api.payloads",
     "decks.api.routers",
+    "decks.api.health.payloads",
+    "decks.api.health.router",
     "decks.api.projects.payloads",
     "decks.api.projects.router",
     "decks.api.projects.deps",

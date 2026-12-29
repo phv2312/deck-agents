@@ -10,6 +10,16 @@ Every request is associated with a unique request ID. Use the `X-Request-ID` hea
 - Include this ID when reporting issues to help with troubleshooting.
 
 
+### Authentication
+
+Every path under `/api/v1` needs a caller. `GET /health` does not.
+
+- In `alb` mode, the AWS Application Load Balancer logs the user in and adds `x-amzn-oidc-data`.
+- In `dev` mode, for a local machine, send `X-Dev-User: <name>`, or the cookie `decks_dev_user`.
+
+A project of another user answers `404`. A request that changes data from another origin answers `403`.
+
+
 ### Errors
 
 All API errors follow a consistent response structure.

@@ -11,6 +11,6 @@ Directive = Annotated[
 
 
 class ProjectMemory(BaseModel):
-    """The standing directives of one project (memory.json)."""
+    """The standing directives of one project."""
 
     directives: list[Directive] = Field(default_factory=list)

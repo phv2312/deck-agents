@@ -2,12 +2,14 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from decks.api.deps import ContainerDep
+from decks.api.deps import ContainerDep, RepositoriesDep
 from decks.api.projects.services import ProjectService
 
 
-async def get_project_service(container: ContainerDep) -> ProjectService:
-    return ProjectService(container.repositories, container.writer_tasks)
+async def get_project_service(
+    container: ContainerDep, repositories: RepositoriesDep
+) -> ProjectService:
+    return ProjectService(repositories, container.writer_tasks)
 
 
 ProjectServiceDep = Annotated[ProjectService, Depends(get_project_service)]

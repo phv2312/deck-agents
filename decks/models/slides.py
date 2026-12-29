@@ -14,7 +14,7 @@ class Slide(BaseModel):
 
 
 class Deck(BaseModel):
-    """The deck of a project (deck.json): the theme and the HTML of each slide."""
+    """The deck of a project: the theme and the HTML of each slide."""
 
     revision: int = 0
     theme: ThemeName

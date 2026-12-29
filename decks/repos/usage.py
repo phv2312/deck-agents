@@ -3,7 +3,7 @@ import asyncio
 import structlog
 
 from decks.models.usage import ProjectUsage, TokenUsage
-from decks.repos.base import ModelRepository
+from decks.repos.documents import DocumentRepository
 from decks.repos.exceptions import TokenBudgetExceededError
 
 logger = structlog.get_logger()
@@ -14,7 +14,7 @@ class UsageRepository:
     def __init__(
         self,
         project_id: str,
-        usage: ModelRepository[ProjectUsage],
+        usage: DocumentRepository[ProjectUsage],
         default_budget: int,
         lock: asyncio.Lock,
     ) -> None:

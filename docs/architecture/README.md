@@ -5,7 +5,7 @@ This folder shows how the system is built. Read it before you change more than o
 | Page | Content |
 |---|---|
 | [slide-html.md](slide-html.md) | What a slide is, the contract that its HTML must follow, and the checks. |
-| [agent-layer.md](agent-layer.md) | The agents, one chat turn, phases, project files and the rules that must stay true. |
+| [agent-layer.md](agent-layer.md) | The agents, one chat turn, phases, project data and the rules that must stay true. |
 | [deck-generation.md](deck-generation.md) | How a writer makes one slide of the plan. |
 | [orchestration.md](orchestration.md) | How the deck agent directs the writers in the background. |
 | [review.md](review.md) | The reviewer of the slides. |
@@ -28,23 +28,23 @@ A slide is one piece of HTML: a `<section class="slide">` element. The model wri
 ```mermaid
 flowchart LR
     Chat[Chat] --> Interview[Interview agent]
-    Interview --> Plan[(plan.json)]
+    Interview --> Plan[(Plan)]
     Plan --> Deck2[Deck agent]
     Deck2 --> Writer[Slide writers]
     Writer --> Measurer[LayoutMeasurer<br/>Chrome]
     Measurer --> Reviewer[SlideReviewer]
-    Reviewer --> Deck[(deck.json)]
+    Reviewer --> Deck[(Deck)]
     Measurer -.->|issues| Writer
     Reviewer -.->|fix findings| Writer
 ```
 
 | Stage | Input | Output | Code |
 |---|---|---|---|
-| Interview | Chat messages | `Plan` (`plan.json`) | `decks/agents/interview/` |
+| Interview | Chat messages | `Plan` | `decks/agents/interview/` |
 | Write | One `PlannedSlide` and the outline | The HTML of one slide | `decks/agents/deck/factories.py` |
 | Check | The HTML of a slide | Issues | `decks/slides/measure.py` |
 | Review | A PNG of the slide and its brief | Findings | `decks/agents/deck/services/reviewer.py` |
-| Save | The slides | `Deck` (`deck.json`) | `decks/agents/deck/services/writing.py` |
+| Save | The slides | `Deck` | `decks/agents/deck/services/writing.py` |
 
 ## Package map
 
@@ -53,7 +53,10 @@ flowchart LR
 | `decks/models/` | Shared Pydantic models. `slides.py` has `Slide` and `Deck`. Also `plan.py`, `theme.py`, `upload.py`, `usage.py`. |
 | `decks/slides/` | The slide package: Chrome measure and render, page template, stylesheet. |
 | `decks/agents/` | The agent layer. |
-| `decks/repos/` | The project repositories. |
+| `decks/repos/` | The project repositories and the tables. |
+| `decks/db/` | The database engine and the ORM base. |
+| `decks/migrations/` | The Alembic migrations. |
+| `decks/storages/` | The file storage of pictures and research files. |
 | `decks/prompting/` | The Jinja2 wrapper for prompts. |
 | `decks/settings.py` | Agent backend, writer, reviewer and HTTP settings. |
 | `decks/api/` | The HTTP API. See [http-api.md](http-api.md). |
@@ -64,6 +67,7 @@ flowchart LR
 | Command | Use |
 |---|---|
 | `uv run uvicorn decks.api.main:create_app --factory` | The HTTP API. |
+| `uv run python -m decks.migrations` | Upgrade the database to the newest schema. |
 | `uv run python -m decks.audit` | List the caps. |
 
 ## Design decisions
@@ -71,8 +75,8 @@ flowchart LR
 - **The model writes the slide.** A fixed template limited the variety of slides. HTML and SVG let the model draw diagrams and free layouts.
 - **Rules check the model.** The Chrome measure finds broken slides. The model gets the issues and writes again.
 - **The slide is editable.** The HTML is clean and semantic. The editor opens it in an `iframe` and changes the DOM.
-- **A page is not stored.** `deck.json` holds only the theme and the HTML of each slide. The page (stylesheet, theme variables, page number, pictures) is made when a client asks for it.
-- **Chrome is required to generate.** The measure and the reviewer need Chrome or Chromium. See [slide-html.md](slide-html.md).
+- **A page is not stored.** The saved deck holds only the theme and the HTML of each slide. The page (stylesheet, theme variables, page number, pictures) is made when a client asks for it.
+- **Chrome is required to generate.** The measure and the reviewer need the headless Chrome of Playwright. See [slide-html.md](slide-html.md).
 - **One writer for each project.** The HTTP layer locks the project for each write. The lock is in memory, so run one worker.
 
 ## Rules

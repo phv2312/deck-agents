@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { refreshUsage } from "@/features/usage";
 import { ApiError } from "@/shared/api";
 import { theme } from "@/shared/theme/theme";
+import { SessionExpiredDialog } from "@/shared/ui";
 
 const MAX_RETRIES = 2;
 
@@ -27,6 +28,7 @@ export function Providers({ children }: { children: ReactNode }): React.JSX.Elem
       <ThemeProvider theme={theme}>
         <CssBaseline />
         {children}
+        <SessionExpiredDialog />
       </ThemeProvider>
     </QueryClientProvider>
   );

@@ -1,0 +1,9 @@
+# Allow list: the build context holds only what the Dockerfile copies.
+# So .env, projects/ and outputs/ never go into an image.
+*
+!pyproject.toml
+!uv.lock
+!decks/
+**/__pycache__
+**/.env*
+**/.DS_Store

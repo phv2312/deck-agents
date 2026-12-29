@@ -1,4 +1,5 @@
-import { ApiError, NETWORK_ERROR_CODE, UNKNOWN_ERROR_CODE, type ErrorDetail } from "@/shared/api/errors";
+import { ApiError, NETWORK_ERROR_CODE, NOT_AUTHENTICATED_CODE, UNKNOWN_ERROR_CODE, type ErrorDetail } from "@/shared/api/errors";
+import { expireSession } from "@/shared/api/session";
 
 const BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "";
 
@@ -29,7 +30,15 @@ function buildUrl(path: string, query: RequestOptions["query"]): string {
   return `${BASE_URL}${path}${suffix}`;
 }
 
+/**
+ * The API never redirects. A redirect comes from the load balancer, which sends an expired session
+ * to the login page. The browser would report it as a network error, so requests do not follow it.
+ */
 async function toError(response: Response): Promise<ApiError> {
+  if (response.type === "opaqueredirect" || response.status === 401) {
+    expireSession();
+    return new ApiError(NOT_AUTHENTICATED_CODE, "not authenticated", 401, null);
+  }
   const body: unknown = await response.json().catch(() => null);
   if (isErrorBody(body)) {
     return new ApiError(body.code, String(body.message), response.status, body.details ?? null);
@@ -54,6 +63,7 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
       method: options.method ?? "GET",
       headers,
       body: payload,
+      redirect: "manual",
       signal: options.signal,
     });
   } catch (error) {

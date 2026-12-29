@@ -19,6 +19,7 @@ export async function streamRequest<E>(path: string, options: StreamOptions<E>):
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Request-ID": crypto.randomUUID() },
       body: JSON.stringify(options.body),
+      redirect: "manual",
       signal: options.signal,
       openWhenHidden: true,
       async onopen(response) {

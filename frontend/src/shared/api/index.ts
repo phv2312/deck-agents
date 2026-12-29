@@ -1,6 +1,7 @@
 export { apiRequest, apiText, apiUrl } from "@/shared/api/client";
 export { errorText } from "@/shared/api/errorText";
 export { ApiError } from "@/shared/api/errors";
+export { isSessionExpired, subscribeSession } from "@/shared/api/session";
 export { streamRequest } from "@/shared/api/stream";
 
 /** The theme of a deck, as the API names it. */

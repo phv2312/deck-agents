@@ -10,3 +10,8 @@ class AppError(Exception):
 
     def __str__(self) -> str:
         return self.TEMPLATE.format(**{f.name: getattr(self, f.name) for f in fields(self)})
+
+
+@dataclass(eq=False)
+class ContainerNotOpenError(AppError):
+    TEMPLATE = "the container is not open: use `async with`"

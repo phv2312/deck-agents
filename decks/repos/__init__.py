@@ -1,30 +1,29 @@
 import asyncio
+import copy
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
 
 from decks import limits
-from decks.models.build import ProjectInfo
+from decks.db.database import Database
 from decks.models.memory import ProjectMemory
+from decks.models.plan import Plan
+from decks.models.slides import Deck
 from decks.models.usage import ProjectUsage
 from decks.repos.assets import AssetRepository
 from decks.repos.base import ModelRepository
 from decks.repos.conversation import ConversationRepository
 from decks.repos.deck import DeckRepository
+from decks.repos.documents import DocumentRepository
 from decks.repos.exceptions import ProjectNotFoundError
 from decks.repos.memory import MemoryRepository
 from decks.repos.plan import PlanRepository
-from decks.repos.project import ProjectRepository
+from decks.repos.project import ProjectDirectory, ProjectRepository
 from decks.repos.research import ResearchRepository
+from decks.repos.tables import DeckRow, MemoryRow, PlanRow, UsageRow
 from decks.repos.usage import UsageRepository
 from decks.storages.interface import FileStorage
 
-PROJECT_FILE = "project.json"
-PLAN_FILE = "plan.json"
-DECK_FILE = "deck.json"
-USAGE_FILE = "usage.json"
-MEMORY_FILE = "memory.json"
 RESEARCH_FILE = "research.md"
 
 
@@ -43,43 +42,62 @@ class Repos:
 
 
 class ProjectRepositories:
+    """Project data is in the database. Pictures and the research file are in file storage.
+
+    Call ``owned_by`` first: without an owner there are no projects.
+    """
+
     def __init__(
         self,
-        root: FileStorage,
+        database: Database,
+        files: FileStorage,
         open_storage: Callable[[str], FileStorage],
         *,
         token_budget: int = limits.TOKEN_BUDGET.value,
     ) -> None:
-        self._root = root
+        self._database = database
+        self._directory = ProjectDirectory(database)
+        self._files = files
         self._open_storage = open_storage
         self._token_budget = token_budget
         self._usage_locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
         self._deck_locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
+    def owned_by(self, owner_id: str) -> "ProjectRepositories":
+        """The same repositories, limited to the projects of one owner. The locks are shared."""
+        scoped = copy.copy(self)
+        scoped._directory = ProjectDirectory(self._database, owner_id)
+        return scoped
+
     async def for_project(self, project_id: str, *, must_exist: bool = True) -> Repos:
-        if not project_id or project_id.startswith(".") or {"/", "\\"} & set(project_id):
+        # The id is also a folder name in the file storage.
+        if not project_id or project_id.startswith(".") or {"/", "\\", "\x00"} & set(project_id):
             raise ProjectNotFoundError(project_id)
-        if must_exist and not await self._root.exists(f"{project_id}/{PROJECT_FILE}"):
+        if must_exist and await self._directory.find(project_id) is None:
             raise ProjectNotFoundError(project_id)
+        database = self._database
         storage = self._open_storage(project_id)
+        project = ProjectRepository(project_id, database, self._directory)
         return Repos(
             project_id=project_id,
-            project=ProjectRepository(
-                project_id,
-                ModelRepository(ProjectInfo, storage, PROJECT_FILE),
+            project=project,
+            plan=PlanRepository(DocumentRepository(Plan, database, PlanRow, project_id)),
+            deck=DeckRepository(
+                DocumentRepository(Deck, database, DeckRow, project_id),
+                self._deck_locks[project_id],
             ),
-            plan=PlanRepository(storage, PLAN_FILE),
-            deck=DeckRepository(storage, DECK_FILE, self._deck_locks[project_id]),
-            conversation=ConversationRepository(storage),
+            conversation=ConversationRepository(database, project_id),
             assets=AssetRepository(storage),
             usage=UsageRepository(
                 project_id,
-                ModelRepository(ProjectUsage, storage, USAGE_FILE),
+                DocumentRepository(ProjectUsage, database, UsageRow, project_id),
                 self._token_budget,
                 self._usage_locks[project_id],
             ),
-            memory=MemoryRepository(ModelRepository(ProjectMemory, storage, MEMORY_FILE)),
-            research=ResearchRepository(storage, RESEARCH_FILE),
+            memory=MemoryRepository(
+                DocumentRepository(ProjectMemory, database, MemoryRow, project_id)
+            ),
+            research=ResearchRepository(storage, RESEARCH_FILE, project),
         )
 
     async def create(self, project_id: str, name: str) -> Repos:
@@ -87,26 +105,16 @@ class ProjectRepositories:
         await repos.project.create(name)
         return repos
 
-    async def ids(self) -> list[str]:
-        keys = [info.key.split("/") async for info in self._root.list_objects()]
-        return sorted(parts[0] for parts in keys if parts[1:] == [PROJECT_FILE])
-
-    async def modified_at(self, project_id: str) -> datetime:
-        await self.for_project(project_id)
-        return max(
-            [
-                info.modified_at
-                async for info in self._root.list_objects(f"{project_id}/")
-                if info.key.count("/") == 1
-            ]
-        )
+    async def page(self, *, limit: int, offset: int) -> tuple[list[str], int]:
+        return await self._directory.page(limit=limit, offset=offset)
 
     async def delete(self, project_id: str) -> None:
         await self.for_project(project_id)
-        keys = [info.key async for info in self._root.list_objects(f"{project_id}/")]
-
-        for key in sorted(keys, key=lambda k: k == f"{project_id}/{PROJECT_FILE}"):
-            await self._root.delete(key)
+        # The files first: when one fails, the project stays and the user can delete it again.
+        keys = [info.key async for info in self._files.list_objects(f"{project_id}/")]
+        for key in keys:
+            await self._files.delete(key)
+        await self._directory.delete(project_id)
 
 
 __all__ = [

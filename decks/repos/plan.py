@@ -1,7 +1,6 @@
 from decks.models.plan import ContentBlock, Plan, PlannedSlide, PlannedSlideInput, PlannedSlidePatch
-from decks.repos.base import ModelRepository
+from decks.repos.documents import DocumentRepository
 from decks.repos.exceptions import SlideNotFoundError
-from decks.storages.interface import FileStorage
 
 
 class PlanRepository:
@@ -10,8 +9,8 @@ class PlanRepository:
     It checks only that a slide exists. The caller checks the meta facts.
     """
 
-    def __init__(self, storage: FileStorage, key: str) -> None:
-        self._plans = ModelRepository(Plan, storage, key)
+    def __init__(self, plans: DocumentRepository[Plan]) -> None:
+        self._plans = plans
 
     async def get(self) -> Plan:
         return (await self._plans.load()) or Plan()

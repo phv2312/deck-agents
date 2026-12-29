@@ -22,9 +22,8 @@ class ProjectService:
         self._tasks = tasks
 
     async def page(self, *, limit: int, offset: int) -> tuple[list[ProjectSummary], int]:
-        summaries = [await self.get(project_id) for project_id in await self._repositories.ids()]
-        summaries.sort(key=lambda s: (s.updated_at, s.info.id), reverse=True)
-        return summaries[offset : offset + limit], len(summaries)
+        ids, total = await self._repositories.page(limit=limit, offset=offset)
+        return [await self.get(project_id) for project_id in ids], total
 
     async def create(self, name: str) -> ProjectSummary:
         repos = await self._repositories.create(self._new_id(), name)
@@ -47,6 +46,6 @@ class ProjectService:
         return ProjectSummary(
             info=info,
             phase=await self._tasks.phase(repos),
-            updated_at=await self._repositories.modified_at(repos.project_id),
+            updated_at=await repos.project.updated_at(),
             slide_count=len(deck.slides) if deck is not None else 0,
         )

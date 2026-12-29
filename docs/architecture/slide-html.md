@@ -8,7 +8,7 @@ A slide is one HTML element: `<section class="slide">`. The package `decks/slide
 
 The model writes only the section. The stylesheet, the theme variables and the page number are not in the section. A **page** adds them. Thus a theme change does not change the HTML of any slide.
 
-`deck.json` holds the section of each slide. Nothing else of the page is saved.
+The saved deck holds the section of each slide. Nothing else of the page is saved.
 
 ```mermaid
 flowchart LR
@@ -31,7 +31,7 @@ flowchart LR
 | `LayoutMeasurer` | Lays slides out in Chrome and reports the layout problems. | `measure.py` |
 | `SlideRenderer` | Makes a 1280 by 720 PNG of one slide, or of one step of it. | `render.py` |
 | `DeckPages` | Makes the full page from sections and a theme. | `pages.py` |
-| `Chrome` | Starts headless Chrome. Finds it with `CHROME_PATH` or on the system. | `chrome.py` |
+| `Chrome` | Runs headless Chrome through Playwright, with its sandbox and without a network. `playwright install` installs the browser. | `chrome.py` |
 
 ## The contract
 
@@ -98,7 +98,7 @@ A step runs only when the earlier steps found no error. `LayoutMeasurer` (`decks
 
 | Rule | Reason |
 |---|---|
-| `deck.json` never holds a page number or a data URI. | The page adds them. |
+| The saved deck never holds a page number or a data URI. | The page adds them. |
 | A slide is untrusted HTML. No code filters a script, an event attribute or an outside URL on a write. | The editor `iframe` has no scripts, but an outside URL still loads there. The Chrome of the server opens each slide to measure and render it. That Chrome resolves no host and sends no direct UDP. The Content Security Policy of the page runs only the script of the server and loads only inline styles and data URIs, so a slide reaches no network and no local file. The page renames a `<meta>` tag of a slide to `<x-meta>`, which does nothing, because a refresh tag leaves the page and the policy does not stop it. |
 | `decks/slides/` does not import the API or the agents. | The package stays deterministic and easy to test. |
 | Chrome is a required dependency of the generation. | The measure and the reviewer cannot run without it. |

@@ -1,0 +1,99 @@
+# The local stack. The passwords below are for this machine only: each port is on 127.0.0.1.
+name: decks
+
+services:
+  postgres:
+    image: postgres:18.7-trixie
+    environment:
+      POSTGRES_USER: decks
+      POSTGRES_PASSWORD: decks-local
+      POSTGRES_DB: decks
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # -h: the server that only initialises the database has no TCP port.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "decks", "-d", "decks"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.59
+    command: ["mini", "-dir=/data", "-bucket=decks"]
+    environment:
+      AWS_ACCESS_KEY_ID: decks
+      AWS_SECRET_ACCESS_KEY: decks-local-secret
+    ports:
+      - "127.0.0.1:8333:8333"  # S3 API
+    volumes:
+      - seaweedfs-data:/data
+    healthcheck:
+      # A signed request for the bucket: the S3 API runs and the bucket exists.
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS -o /dev/null --aws-sigv4 aws:amz:us-east-1:s3
+          -u "$$AWS_ACCESS_KEY_ID:$$AWS_SECRET_ACCESS_KEY" --head http://127.0.0.1:8333/decks
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  migrate:  # runs once before the app starts
+    build: .
+    image: decks-app
+    command: ["python", "-m", "decks.migrations"]
+    environment:
+      DECKS_DATABASE_URL: postgresql+asyncpg://decks:decks-local@postgres:5432/decks
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    build: .
+    image: decks-app
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      seaweedfs:
+        condition: service_healthy
+    init: true  # reaps the child processes of Chromium
+    stop_grace_period: 40s  # open streams, then the turns and the writers that are cancelled
+    # The sandbox of Chromium needs user namespaces, which the default profile of Docker blocks.
+    # The file is that profile (moby/profiles 9ee3204) plus one rule for clone and unshare.
+    security_opt:
+      - seccomp=./docker/seccomp-chromium.json
+    env_file:
+      - path: ${DECKS_ENV_FILE:-.env}
+        required: false
+    environment:
+      DECKS_STORAGE_BACKEND: s3
+      DECKS_S3_BUCKET: decks
+      DECKS_S3_ENDPOINT_URL: http://seaweedfs:8333
+      DECKS_S3_REGION: us-east-1
+      DECKS_S3_ACCESS_KEY_ID: decks
+      DECKS_S3_SECRET_ACCESS_KEY: decks-local-secret
+      DECKS_DATABASE_URL: postgresql+asyncpg://decks:decks-local@postgres:5432/decks
+      DECKS_JSON_LOGS: "true"
+      # No login on this machine. The port is on 127.0.0.1 only.
+      DECKS_ENVIRONMENT: local
+      DECKS_AUTH_MODE: dev
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  postgres-data:
+  seaweedfs-data:

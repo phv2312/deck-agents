@@ -33,7 +33,7 @@ Do these in order. They use one deck.
 ## Before you start
 
 1. Copy `.env.example` to `.env`. Fill in `CLAUDE_CODE_OAUTH_TOKEN`, or set `DECKS_AGENT_BACKEND=openai` and fill in the Azure OpenAI values.
-2. Install Chrome or Chromium. Set `CHROME_PATH` when the app cannot find it.
+2. Install the headless Chrome: `uv run playwright install --only-shell chromium`.
 3. Start the API in one terminal:
 
    ```bash
