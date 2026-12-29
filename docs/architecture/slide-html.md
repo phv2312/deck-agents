@@ -31,7 +31,7 @@ flowchart LR
 | `LayoutMeasurer` | Lays slides out in Chrome and reports the layout problems. | `measure.py` |
 | `SlideRenderer` | Makes a 1280 by 720 PNG of one slide, or of one step of it. | `render.py` |
 | `DeckPages` | Makes the full page from sections and a theme. | `pages.py` |
-| `Chrome` | Starts headless Chrome. Finds it with `CHROME_PATH` or on the system. | `chrome.py` |
+| `Chrome` | Runs headless Chrome through Playwright, with its sandbox and without a network. `playwright install` installs the browser. | `chrome.py` |
 
 ## The contract
 

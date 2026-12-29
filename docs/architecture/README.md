@@ -76,7 +76,7 @@ flowchart LR
 - **Rules check the model.** The Chrome measure finds broken slides. The model gets the issues and writes again.
 - **The slide is editable.** The HTML is clean and semantic. The editor opens it in an `iframe` and changes the DOM.
 - **A page is not stored.** The saved deck holds only the theme and the HTML of each slide. The page (stylesheet, theme variables, page number, pictures) is made when a client asks for it.
-- **Chrome is required to generate.** The measure and the reviewer need Chrome or Chromium. See [slide-html.md](slide-html.md).
+- **Chrome is required to generate.** The measure and the reviewer need the headless Chrome of Playwright. See [slide-html.md](slide-html.md).
 - **One writer for each project.** The HTTP layer locks the project for each write. The lock is in memory, so run one worker.
 
 ## Rules

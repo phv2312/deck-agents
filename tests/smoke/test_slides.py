@@ -1,7 +1,4 @@
-from pathlib import Path
-
 import pytest
-from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 
 from decks.slides.chrome import Chrome
 from decks.slides.exceptions import SlideParseError
@@ -20,9 +17,8 @@ def test_a_reply_becomes_one_section() -> None:
         SlideHtml.parse("sorry, no")
 
 
-@pytest.mark.skipif(Chrome.find() is None, reason="Chrome is not installed")
-async def test_the_layout_check_finds_a_broken_slide(tmp_path: Path) -> None:
-    chrome = Chrome(Workspace(LocalWorkspaceBackend(tmp_path)))
+async def test_the_layout_check_finds_a_broken_slide() -> None:
+    chrome = Chrome()
     slides = [SlideHtml(text=FRAME.format(BOX.format(top=top))) for top in (140, 590)]
 
     clean, low = await LayoutMeasurer(chrome, DeckPages()).measure(slides, "green")

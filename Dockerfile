@@ -11,10 +11,10 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 RUN uv sync --locked --no-dev --no-install-project
 
 FROM base
-# Chromium measures and takes a picture of the slides. Liberation has the metrics of Arial and
+# Headless Chrome, below, measures and takes a picture of the slides. Liberation has the metrics of Arial and
 # Helvetica, the fonts of the slide theme, and it has the Vietnamese letters.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends chromium fonts-liberation fonts-dejavu-core \
+    && apt-get install -y --no-install-recommends libatomic1 fonts-liberation fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --uid 10001 app
 WORKDIR /app
@@ -22,7 +22,9 @@ COPY --from=build /app/.venv .venv
 COPY decks decks
 # The folder of the local file storage, for a container without S3.
 RUN mkdir projects && chown app:app projects
-ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 LANG=C.UTF-8
+ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+# The Chrome of the installed Playwright version, with the system libraries that it needs.
+RUN playwright install --with-deps --only-shell chromium && rm -rf /var/lib/apt/lists/*
 USER app
 EXPOSE 8000
 # One worker: the locks and the slide writers are in the memory of the process.
