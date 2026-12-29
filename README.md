@@ -24,12 +24,13 @@ the slides appear. It is built with [Pydantic AI](https://ai.pydantic.dev) and i
 ## Quick start
 
 You need Python 3.12 or later, [uv](https://docs.astral.sh/uv/), Node.js 20.19+, 22.13+ or 24+ with
-npm, Chrome or Chromium, and Docker (for PostgreSQL).
+npm, and Docker (for PostgreSQL).
 
 ```bash
 git clone --recurse-submodules https://github.com/phv2312/deck-agents.git
 cd deck-agents
 uv sync
+uv run playwright install --only-shell chromium   # the headless Chrome of the app
 cp .env.example .env
 ```
 
@@ -87,7 +88,7 @@ The `app` service reads `.env`. In a container there is no login of the Claude C
 | `postgres` | `127.0.0.1:5432`, database `decks` | `decks` / `decks-local` |
 | `seaweedfs` | `http://127.0.0.1:8333`, bucket `decks` | `decks` / `decks-local-secret` |
 
-Chromium runs with its sandbox. For this, the `app` service uses `docker/seccomp-chromium.json`: the
+Headless Chrome runs with its sandbox. For this, the `app` service uses `docker/seccomp-chromium.json`: the
 default seccomp profile of Docker, plus one rule for `clone` and `unshare`. A host that runs the
 image without Compose needs the same option. It also needs a stop timeout of 40 seconds (Docker waits
 10): a chat turn that a stop cancels then stores its text and its tokens.

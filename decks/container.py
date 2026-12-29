@@ -1,10 +1,8 @@
 import asyncio
-import tempfile
 from collections import defaultdict
 from collections.abc import Callable
 from contextlib import AsyncExitStack
 from functools import cached_property
-from pathlib import Path
 from typing import Self, assert_never
 
 import httpx
@@ -14,7 +12,6 @@ from openai import AsyncAzureOpenAI
 from pydantic_ai import Agent
 from pydantic_ai.models import Model
 from pydantic_ai.native_tools import WebSearchTool
-from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 from pydantic_ai_harness.sub_agents import DelegationTasks
 
 from decks import limits
@@ -124,9 +121,7 @@ class Container:
 
     @cached_property
     def chrome(self) -> Chrome:
-        folder = tempfile.TemporaryDirectory(prefix="decks-chrome-")
-        self._stack.callback(folder.cleanup)
-        return Chrome(Workspace(LocalWorkspaceBackend(Path(folder.name))))
+        return Chrome()
 
     @cached_property
     def pages(self) -> DeckPages:

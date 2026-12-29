@@ -15,4 +15,7 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
+      - run: uv run playwright install --with-deps --only-shell chromium
+      # Ubuntu blocks the user namespaces that the sandbox of Chrome needs.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: uv run pytest

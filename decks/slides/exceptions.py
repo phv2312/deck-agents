@@ -10,11 +10,6 @@ class SlidesError(AppError):
 
 
 @dataclass(eq=False)
-class ChromeNotFoundError(SlidesError):
-    TEMPLATE = "Chrome or Chromium is not installed; install it or set CHROME_PATH"
-
-
-@dataclass(eq=False)
 class ChromeFailedError(SlidesError):
     TEMPLATE = "Chrome gave no result: {detail}"
     detail: str
