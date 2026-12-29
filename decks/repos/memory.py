@@ -1,11 +1,11 @@
 from decks.models.memory import ProjectMemory
-from decks.repos.base import ModelRepository
+from decks.repos.documents import DocumentRepository
 
 
 class MemoryRepository:
     """The directives of one project."""
 
-    def __init__(self, memory: ModelRepository[ProjectMemory]) -> None:
+    def __init__(self, memory: DocumentRepository[ProjectMemory]) -> None:
         self._memory = memory
 
     async def get(self) -> ProjectMemory:

@@ -70,7 +70,19 @@ INSTRUCTION_CHARS = Cap(20_000, "an instruction for a slide goes into prompts")
 SLIDE_HTML_CHARS = Cap(200_000, "a slide is far smaller than this")
 ELEMENT_HTML_CHARS = Cap(50_000, "one element of a slide goes into a prompt")
 
+# Login
+AUTH_KEY_SECONDS = Cap(5, "a key endpoint that does not answer by then is down")
+AUTH_KEYS = Cap(16, "a load balancer signs with few keys at a time")
+
+# Database
+DATABASE_CONNECT_SECONDS = Cap(3, "a database that does not answer by then is down")
+DATABASE_STATEMENT_SECONDS = Cap(30, "each statement reads or writes a few rows")
+DATABASE_COMMAND_SECONDS = Cap(35, "a server that did not stop the statement by then is gone")
+
 # Chrome and storage
 CHROME_SECONDS = Cap(40.0, "a page that loads longer is broken")
 CHROME_PROCESSES = Cap(2, "each Chrome uses much memory")
 STORAGE_KEY_BYTES = Cap(1024, "the key limit of S3, so that a move to it stays possible")
+STORAGE_CONNECT_SECONDS = Cap(3, "an S3 server that does not answer by then is down")
+STORAGE_READ_SECONDS = Cap(20, "the largest object is one picture of a few megabytes")
+STORAGE_ATTEMPTS = Cap(3, "an S3 request can fail once for a short time")

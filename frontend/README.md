@@ -14,7 +14,7 @@ The rules are in [../docs/rules/frontend/](../docs/rules/frontend/README.md).
 | `npm run lint` | Run ESLint. It includes the layer rules and the code limits. |
 | `npm run build` | Check the types and build for production. |
 
-Set `VITE_API_BASE_URL` (see `.env.example`) when the API runs on another origin. Leave it empty in development.
+Set `VITE_API_BASE_URL` (see `.env.example`) when the API runs on another origin. Leave it empty in development. Set `VITE_LOGIN_URL` to the address that starts the login when a session ends.
 
 ## Layout
 

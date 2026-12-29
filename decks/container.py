@@ -1,11 +1,15 @@
 import asyncio
 import tempfile
 from collections import defaultdict
+from collections.abc import Callable
 from contextlib import AsyncExitStack
 from functools import cached_property
 from pathlib import Path
 from typing import Self, assert_never
 
+import httpx
+from aiobotocore.config import AioConfig
+from aiobotocore.session import get_session
 from openai import AsyncAzureOpenAI
 from pydantic_ai import Agent
 from pydantic_ai.models import Model
@@ -13,6 +17,7 @@ from pydantic_ai.native_tools import WebSearchTool
 from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 from pydantic_ai_harness.sub_agents import DelegationTasks
 
+from decks import limits
 from decks.agents.context import ProjectContext
 from decks.agents.deck.factories import (
     build_deck_agent,
@@ -33,21 +38,32 @@ from decks.agents.research.tools import ResearchTool
 from decks.agents.runner import ProjectRunner
 from decks.agents.upload.factories import build_describe_agent
 from decks.agents.upload.services import ImageDescriber
+from decks.auth.authenticators import AlbAuthenticator, Authenticator, DevAuthenticator
+from decks.auth.origins import OriginPolicy
+from decks.db.database import Database
+from decks.exceptions import ContainerNotOpenError
 from decks.repos import ProjectRepositories
-from decks.settings import AgentBackend, AzureOpenAISettings, Settings
+from decks.settings import AgentBackend, AuthMode, AzureOpenAISettings, Settings
 from decks.slides.chrome import Chrome
 from decks.slides.measure import LayoutMeasurer
 from decks.slides.pages import DeckPages
 from decks.slides.render import SlideRenderer
+from decks.storages.interface import FileStorage
 from decks.storages.local import LocalStorage
+from decks.storages.models import StorageBackend
+from decks.storages.s3 import S3Storage
 
 
 class Container:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self._stack = AsyncExitStack()
+        self._storages: Callable[[str], FileStorage] | None = None
 
     async def __aenter__(self) -> Self:
+        # First on the stack, so it closes after the writers that use it.
+        self._stack.push_async_callback(self.database.dispose)
+        self._storages = await self._open_storages()
         await self._stack.enter_async_context(self.tasks.opened())
         return self
 
@@ -167,11 +183,83 @@ class Container:
         return self._settings
 
     @cached_property
+    def authenticator(self) -> Authenticator:
+        auth = self._settings.auth
+        match auth.mode:
+            case AuthMode.DEV:
+                return DevAuthenticator(auth.dev_user)
+            case AuthMode.ALB:
+                # Settings.check_auth requires them for this mode.
+                assert auth.alb_arn is not None
+                assert auth.issuer is not None
+                assert auth.client_id is not None
+                http = httpx.AsyncClient(timeout=limits.AUTH_KEY_SECONDS.value)
+                self._stack.push_async_callback(http.aclose)
+                return AlbAuthenticator(
+                    http, alb_arn=auth.alb_arn, issuer=auth.issuer, client_id=auth.client_id
+                )
+            case _:
+                assert_never(auth.mode)
+
+    @cached_property
+    def origin_policy(self) -> OriginPolicy:
+        auth = self._settings.auth
+        match auth.mode:
+            case AuthMode.DEV:
+                return OriginPolicy(frozenset(self._settings.cors_origins), local=True)
+            case AuthMode.ALB:
+                assert auth.public_origin is not None  # Settings.check_auth requires it
+                return OriginPolicy(frozenset({auth.public_origin.rstrip("/")}))
+            case _:
+                assert_never(auth.mode)
+
+    @cached_property
+    def database(self) -> Database:
+        return Database(self._settings.database.url.get_secret_value())
+
+    async def _open_storages(self) -> Callable[[str], FileStorage]:
+        """Open the chosen backend. Return the factory of the storage under one folder or prefix."""
+        match self._settings.storage_backend:
+            case StorageBackend.LOCAL:
+                root = self._settings.projects_root
+                return lambda folder: LocalStorage(root / folder)
+            case StorageBackend.S3:
+                s3 = self._settings.s3
+                assert s3 is not None  # Settings reads it for the s3 backend
+                secret = s3.secret_access_key
+                client = await self._stack.enter_async_context(
+                    get_session().create_client(
+                        "s3",
+                        region_name=s3.region,
+                        endpoint_url=s3.endpoint_url,
+                        aws_access_key_id=s3.access_key_id,
+                        aws_secret_access_key=None if secret is None else secret.get_secret_value(),
+                        config=AioConfig(
+                            connect_timeout=limits.STORAGE_CONNECT_SECONDS.value,
+                            read_timeout=limits.STORAGE_READ_SECONDS.value,
+                            retries={
+                                "total_max_attempts": limits.STORAGE_ATTEMPTS.value,
+                                "mode": "standard",
+                            },
+                            # A server with its own endpoint has no DNS name for each bucket.
+                            s3={"addressing_style": "path" if s3.endpoint_url else "auto"},
+                        ),
+                    )
+                )
+                return lambda folder: S3Storage(
+                    client, bucket=s3.bucket, prefix=f"{s3.prefix.strip('/')}/{folder}"
+                )
+            case _:
+                assert_never(self._settings.storage_backend)
+
+    @cached_property
     def repositories(self) -> ProjectRepositories:
-        root = self._settings.projects_root
+        if self._storages is None:
+            raise ContainerNotOpenError
         return ProjectRepositories(
-            LocalStorage(root),
-            lambda project_id: LocalStorage(root / project_id),
+            self.database,
+            self._storages(""),
+            self._storages,
             token_budget=self._settings.token_budget,
         )
 
@@ -191,10 +279,13 @@ class Container:
 
     @cached_property
     def runner(self) -> ProjectRunner:
-        return ProjectRunner(
+        runner = ProjectRunner(
             self.interview_agent,
             self.deck_agent,
             tasks=self.tasks,
             history_limit=self._settings.history_limit,
             max_turns=self._settings.max_turns,
         )
+        # Above the database on the stack, so the last turns can still store their result.
+        self._stack.push_async_callback(runner.close)
+        return runner

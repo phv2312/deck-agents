@@ -1,7 +1,5 @@
-import asyncio
 import dataclasses
 from collections.abc import Sequence
-from typing import Final
 
 from pydantic import BaseModel, ConfigDict
 from pydantic_ai.conversation_store import (
@@ -10,62 +8,79 @@ from pydantic_ai.conversation_store import (
     ConversationRecord,
     ConversationStore,
 )
+from sqlalchemy import delete, literal, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from decks.storages.exceptions import ObjectNotFoundError
-from decks.storages.interface import FileStorage
+from decks.db.database import Database
+from decks.repos.project import touch_project
+from decks.repos.tables import ConversationEntryRow, ConversationRow
 
-CONVERSATION_FILE: Final[str] = "conversation.json"
+
+class StoredRecord(BaseModel):
+    model_config = ConfigDict(ser_json_bytes="base64", val_json_bytes="base64")
+
+    record: ConversationRecord
 
 
-class ConversationDocument(BaseModel):
-    """Everything that the store keeps for one project, in one file."""
-
+class StoredEntry(BaseModel):
     # Pictures in a message are bytes.
     model_config = ConfigDict(ser_json_bytes="base64", val_json_bytes="base64")
 
-    record: ConversationRecord | None = None
-    entries: dict[str, ConversationEntry] = {}
-
-    def history(self, head_id: str | None, limit: int | None) -> list[ConversationEntry]:
-        """The entries up to ``head_id``, oldest first, or only the newest ``limit`` of them."""
-        found: list[ConversationEntry] = []
-        while head_id is not None and (limit is None or len(found) < limit):
-            entry = self.entries[head_id]
-            found.append(entry)
-            head_id = entry.parent_id
-        return found[::-1]
+    entry: ConversationEntry
 
 
 class ConversationRepository(ConversationStore):
     """The one conversation of a project. Its id is the id of the project.
 
-    One write of one file keeps the record and its entries together. The lock of the project
-    keeps two processes from writing at once; ``_lock`` does so for two writes of this object.
+    One transaction keeps the record and its entries together. The revision of the record is
+    compared in the statement that writes it, so two writers cannot both win.
     """
 
-    def __init__(self, storage: FileStorage) -> None:
-        self._storage = storage
-        self._lock = asyncio.Lock()
+    def __init__(self, database: Database, project_id: str) -> None:
+        self._database = database
+        self._project_id = project_id
 
     async def read_record(self, conversation_id: str) -> ConversationRecord | None:
-        record = (await self._read_document()).record
+        async with self._database.transaction() as session:
+            record = await self._record(session)
         return record if record and record.conversation_id == conversation_id else None
 
     async def read_records(
         self, *, scope: str | None = None, limit: int | None = None
     ) -> Sequence[ConversationRecord]:
-        record = (await self._read_document()).record
+        async with self._database.transaction() as session:
+            record = await self._record(session)
         found = [record] if record and (scope is None or record.scope == scope) else []
         return found[:limit]
 
     async def read_entry(self, entry_id: str) -> ConversationEntry:
-        return (await self._read_document()).entries[entry_id]
+        found = await self.read_history(entry_id, limit=1)
+        return found[0]
 
     async def read_history(
         self, head_id: str | None, *, limit: int | None = None
     ) -> list[ConversationEntry]:
-        # One read of the file, not one for each entry.
-        return (await self._read_document()).history(head_id, limit)
+        if head_id is None or limit == 0:
+            return []
+        rows = ConversationEntryRow
+        chain = (
+            select(rows.parent_id, rows.entry, literal(1).label("depth"))
+            .where(rows.project_id == self._project_id, rows.id == head_id)
+            .cte(recursive=True)
+        )
+        older = select(rows.parent_id, rows.entry, chain.c.depth + 1).where(
+            rows.project_id == self._project_id, rows.id == chain.c.parent_id
+        )
+        if limit is not None:
+            older = older.where(chain.c.depth < limit)
+        chain = chain.union_all(older)
+        stmt = select(chain.c.entry).order_by(chain.c.depth.desc())
+        async with self._database.transaction() as session:
+            found = list(await session.scalars(stmt))
+        if not found:
+            raise KeyError(head_id)  # the base class expects a LookupError
+        return [StoredEntry.model_validate({"entry": data}).entry for data in found]
 
     async def write_record(
         self,
@@ -74,29 +89,69 @@ class ConversationRepository(ConversationStore):
         new_entries: Sequence[ConversationEntry] = (),
         expected_revision: str | None,
     ) -> None:
-        async with self._lock:
-            document = await self._read_document()
-            stored = document.record
-            if (stored.revision if stored else None) != expected_revision:
-                raise ConversationConflict(record.conversation_id)
+        async with self._database.transaction() as session:
+            await touch_project(session, self._project_id)
+            stored = await self._record(session)
             if stored:
                 record = dataclasses.replace(record, title=stored.title, metadata=stored.metadata)
-            entries = document.entries | {entry.id: entry for entry in new_entries}
-            await self._write_document(ConversationDocument(record=record, entries=entries))
+            values = {
+                "revision": record.revision,
+                "record": StoredRecord(record=record).model_dump(mode="json")["record"],
+            }
+            if expected_revision is None:
+                stmt = (
+                    insert(ConversationRow)
+                    .values(project_id=self._project_id, **values)
+                    .on_conflict_do_nothing()
+                )
+            else:
+                stmt = (
+                    update(ConversationRow)
+                    .where(
+                        ConversationRow.project_id == self._project_id,
+                        ConversationRow.revision == expected_revision,
+                    )
+                    .values(**values)
+                )
+            if await session.scalar(stmt.returning(ConversationRow.project_id)) is None:
+                raise ConversationConflict(record.conversation_id)
+            if new_entries:
+                await session.execute(
+                    insert(ConversationEntryRow),
+                    [
+                        {
+                            "project_id": self._project_id,
+                            "id": entry.id,
+                            "parent_id": entry.parent_id,
+                            "entry": StoredEntry(entry=entry).model_dump(mode="json")["entry"],
+                        }
+                        for entry in new_entries
+                    ],
+                )
 
     async def delete_record(self, conversation_id: str, *, expected_revision: str) -> None:
-        async with self._lock:
-            record = await self.read_record(conversation_id)
-            if record is None or record.revision != expected_revision:
+        async with self._database.transaction() as session:
+            await touch_project(session, self._project_id)
+            record = await self._record(session)
+            if record is None or record.conversation_id != conversation_id:
                 raise ConversationConflict(conversation_id)
-            await self._storage.delete(CONVERSATION_FILE)
+            deleted = await session.scalar(
+                delete(ConversationRow)
+                .where(
+                    ConversationRow.project_id == self._project_id,
+                    ConversationRow.revision == expected_revision,
+                )
+                .returning(ConversationRow.project_id)
+            )
+            if deleted is None:
+                raise ConversationConflict(conversation_id)
+            await session.execute(
+                delete(ConversationEntryRow).where(
+                    ConversationEntryRow.project_id == self._project_id
+                )
+            )
 
-    async def _read_document(self) -> ConversationDocument:
-        try:
-            data = await self._storage.read(CONVERSATION_FILE)
-        except ObjectNotFoundError:
-            return ConversationDocument()
-        return ConversationDocument.model_validate_json(data)
-
-    async def _write_document(self, document: ConversationDocument) -> None:
-        await self._storage.write(CONVERSATION_FILE, document.model_dump_json().encode())
+    async def _record(self, session: AsyncSession) -> ConversationRecord | None:
+        stmt = select(ConversationRow.record).where(ConversationRow.project_id == self._project_id)
+        data = await session.scalar(stmt)
+        return None if data is None else StoredRecord.model_validate({"record": data}).record

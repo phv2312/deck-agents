@@ -20,3 +20,4 @@ export class ApiError extends Error {
 
 export const NETWORK_ERROR_CODE = "NetworkError";
 export const UNKNOWN_ERROR_CODE = "UnknownError";
+export const NOT_AUTHENTICATED_CODE = "NotAuthenticatedError";

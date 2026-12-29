@@ -24,12 +24,12 @@ Later, the user can want to change only one table or one text. A chat turn is to
 flowchart LR
     Runner[ProjectRunner] --> Interview[Interview agent]
     Runner --> Deck[Deck agent]
-    Interview -->|writes| Plan[(plan.json)]
+    Interview -->|writes| Plan[(Plan)]
     Plan -->|read by| Deck
     Deck -->|delegate_task, message_task| Writer[Slide writers]
     Writer -->|reports| Deck
     Writer -.-> Reviewer[SlideReviewer]
-    Writer -->|save_slide| Built[(deck.json)]
+    Writer -->|save_slide| Built[(Deck)]
 ```
 
 ### Research
@@ -63,14 +63,14 @@ The user can also change a built deck directly.
 
 ```mermaid
 flowchart LR
-    API[HTTP API] -->|save a slide| Built[(deck.json)]
+    API[HTTP API] -->|save a slide| Built[(Deck)]
     API -->|AI edit of an element| Element[ElementAiEditor]
     API -->|add, copy, remove, move| Ops[SlideOps]
     API --> Ops
     Writer --> Built
     Element -.->|new HTML to the client| API
     Ops --> Built
-    Ops --> Plan[(plan.json)]
+    Ops --> Plan[(Plan)]
 ```
 
 ## One chat turn
@@ -108,7 +108,7 @@ If the turn fails, the client gets an error event, and then `Done`.
 | `generating` | Writers add slides that the deck lacks. | Deck | The last writer ends: `generated` with a deck, else `approved`. |
 | `generated` | The deck is ready. | Deck | The deck agent repairs or edits it. |
 
-No file holds the phase. `Plan.phase(deck, writing=...)` derives it: `draft` before the first edit, then `interviewing` or `review` by what is missing, and `approved`, `generating` or `generated` after the approval. `WriterTasks.phase` gives it the deck and the running writers.
+Nothing stores the phase. `Plan.phase(deck, writing=...)` derives it: `draft` before the first edit, then `interviewing` or `review` by what is missing, and `approved`, `generating` or `generated` after the approval. `WriterTasks.phase` gives it the deck and the running writers.
 
 The user approves with a button of the client, not with a chat message. The API call is `POST …/plan/approve`.
 
@@ -131,7 +131,7 @@ After the approval, the deck agent has two plan tools, `add_plan_slides` and `se
 | Picture description | Writes the `alt` of an upload. | `agents/upload/` |
 | Slide package | Measures and renders slide HTML. | `slides/` |
 | Stream events | The contract with the client. | `agents/models.py` |
-| Repositories | Read and write the project files. | `repos/` |
+| Repositories | Read and write the project data. | `repos/` |
 | `Container` | Creates the clients, agents, and repositories. | `container.py` |
 
 ## Run context
@@ -158,20 +158,27 @@ A second turn on a project gets `TurnInProgressError`. See [the HTTP API](http-a
 
 The smoke tests in `tests/smoke/` take one deck from chat to slides. `ScriptedModel` in `tests/smoke/scripted.py` answers for the model. The tests in `tests/live/` call the real Claude: run them with `-m live`.
 
-## Project files
+## Project data
 
-One folder holds one project.
+PostgreSQL holds the data of a project. The tables are in `repos/tables.py`, and the migrations are in `decks/migrations/`.
 
-| File | Content |
+| Table | Content |
 |---|---|
-| `project.json` | Name and creation time. |
-| `plan.json` | The plan. |
-| `research.md` | The research of the topic, when the interview did one. |
-| `deck.json` | The theme, the revision (a number that grows with each change), and the id and HTML of each slide. |
-| `conversation.json` | The chat, as the conversation store of Pydantic AI keeps it. A turn loads only the newest part. |
-| `usage.json` | The tokens that the project used, and its budget. |
-| `memory.json` | The standing directives. |
-| `assets/` | Uploads of the user (`u<n>`). |
+| `projects` | Owner, name, creation time and update time. |
+| `plans` | The plan. |
+| `decks` | The theme, the revision (a number that grows with each change), and the id and HTML of each slide. |
+| `conversations`, `conversation_entries` | The chat, as the conversation store of Pydantic AI keeps it. A turn loads only the newest part. |
+| `usages` | The tokens that the project used, and its budget. |
+| `memories` | The standing directives. |
+
+The file storage holds the files of each project under the prefix of its id: `assets/` (uploads of the user, `u<n>`) and `research.md` (the research of the topic).
+
+`DECKS_STORAGE_BACKEND` selects the file storage: `local` (default), a folder on disk, or `s3`, one S3 bucket. The `Container` opens the S3 client and closes it. A missing bucket or an S3 server that does not answer gives `StorageUnavailableError` (503).
+
+- Each project has one owner. See [login and ownership](http-api.md#login-and-ownership).
+- Each write of a table or of `research.md` sets the update time of the project. The project list uses it for its order. An upload does not set it.
+- Each repository operation is one transaction. No transaction stays open during a model call.
+- A delete removes the files first, then the rows.
 
 ## Models and runs
 
@@ -191,7 +198,7 @@ In a chat turn:
 
 ## Token budget
 
-Each project has a budget of tokens. It counts the output, and the input that the model did not read from its cache. The default is `DECKS_TOKEN_BUDGET` (512,000), and the API can change it for one project. `ProjectUsage` in `usage.json` holds the budget and the tokens used. `cached_input` is a part of the input that the model read from its cache. It is shown, and it does not count against the budget.
+Each project has a budget of tokens. It counts the output, and the input that the model did not read from its cache. The default is `DECKS_TOKEN_BUDGET` (512,000), and the API can change it for one project. `ProjectUsage` in the `usages` table holds the budget and the tokens used. `cached_input` is a part of the input that the model read from its cache. It is shown, and it does not count against the budget.
 
 | Work | Where the tokens are counted | When they are stored |
 |---|---|---|
@@ -233,7 +240,7 @@ This is not a chat turn. It has no chat history and no phase. The client sends t
 | Choose the model only in the `Container`. A factory gets it as an argument. | A test can give every agent a scripted model. |
 | Lock the project before you call `ProjectRunner`. The runner does not lock. Over HTTP, `lock_project` does it. | Two turns must not write at the same time. |
 | A stream always ends with `Done`. An error is an event. | The client has one way to finish. |
-| Change `deck.json` only with `DeckRepository.commit`, under `DeckRepository.lock`. | Each change gets the next revision number, and a writer does not lose it. |
+| Change the deck only with `DeckRepository.commit`, under `DeckRepository.lock`. | Each change gets the next revision number, and a writer does not lose it. |
 | `SlideOps` changes the plan and the deck together. If a step fails, it restores both. | The two must not disagree. |
 
 ## Read more

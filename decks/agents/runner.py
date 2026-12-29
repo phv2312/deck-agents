@@ -58,6 +58,11 @@ class ProjectRunner:
         # Ref: https://docs.python.org/3/library/asyncio-task.html#asyncio.create_task
         self._tasks: set[asyncio.Task[None]] = set()
 
+    async def close(self) -> None:
+        """Wait until each turn that was cancelled stored its usage and history."""
+        if self._tasks:
+            await asyncio.wait(self._tasks, timeout=limits.TURN_SHUTDOWN_SECONDS.value)
+
     def agent_for(self, phase: Phase) -> Agent[ProjectContext, str | Question]:
         return self._interviewer if phase in INTERVIEW_PHASES else self._deck_agent
 

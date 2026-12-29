@@ -2,11 +2,17 @@ export const SHARED_TEXTS = {
   loading: "Loading",
   retry: "Retry",
   cancel: "Cancel",
+  session: {
+    title: "Your session ended",
+    body: "Sign in again to continue. Saved slides stay.",
+    signIn: "Sign in again",
+  },
   error: {
     title: "Something went wrong",
     unknown: "The request failed. Try again in a few minutes.",
     network: "Cannot reach the server. Check your connection and try again.",
     byCode: {
+      NotAuthenticatedError: "Your session ended. Sign in again.",
       ProjectNotFoundError: "This deck no longer exists.",
       TokenBudgetExceededError: "This deck used its token budget. Raise the budget to continue.",
       TurnInProgressError: "The assistant is still working on your last message.",

@@ -2,7 +2,7 @@
 
 # Deck generation
 
-The writers turn an approved plan into `deck.json`: the model writes one HTML slide for each plan slide. [Orchestration](orchestration.md) says who starts them.
+The writers turn an approved plan into a deck: the model writes one HTML slide for each plan slide. [Orchestration](orchestration.md) says who starts them.
 
 ## The writer of one slide
 
@@ -24,7 +24,7 @@ sequenceDiagram
         end
         S-->>W: the issues, as a retry
     end
-    S->>S: put the slide into deck.json
+    S->>S: put the slide into the deck
 ```
 
 | Step | Cost | Runs when |
